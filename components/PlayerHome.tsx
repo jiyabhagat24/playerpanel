@@ -1,6 +1,6 @@
 "use client";
 import { Hexagon, Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, PageHeader, Stat, Status, Table } from "./ui";
 import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
@@ -14,8 +14,9 @@ export default function PlayerHome() {
   const { db, me, myPlayerId, signOut } = useStore();
   const owed = useOwedCtx();
   const [dark, setDark] = useState(false);
-  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") !== "light"); } catch {} }, []);
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+  const themeReady = useRef(false);
+  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
+  useEffect(() => { if (!themeReady.current) { themeReady.current = true; return; } document.documentElement.classList.toggle("dark", dark); try { localStorage.setItem("ops-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
   const p = db.players.find((x) => x.id === myPlayerId);
   const deposits = sumMoney(db.payments.filter((x) => x.status === "verified").map((x) => x.amount));
   const calcs = [...db.calcs].sort((a, b) => b.weekStart.localeCompare(a.weekStart));

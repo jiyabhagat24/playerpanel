@@ -11,7 +11,7 @@ export const can = (role: Role, p: Permission) => PERMS[p].includes(role);
 
 export const ROLE_DESC: Record<Role, string> = {
   admin: "Everything: credits, settlements, admins, accounts and settings",
-  employee: "Daily operations: players, payments and verification, rake entry, support. No credits, settlements or settings",
+  employee: "Daily operations: players, payments and verification, rake entry, support. They can calculate a week and send it to review; only admins approve and settle. No credits or settings",
   player: "Sees only their own profile, payments, credits and settlements (read-only)",
 };
 

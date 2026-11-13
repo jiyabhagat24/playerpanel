@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Card, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { bizDay } from "@/lib/format";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { d, inr } from "@/lib/format";
 
@@ -10,7 +11,7 @@ export default function Credits() {
   const { db, allowed, addCredit } = useStore();
   const { err, run, setErr } = useAct();
   const [adding, setAdding] = useState(false);
-  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = bizDay(); // panel day (12 PM to 6 AM IST)
   const day = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" });
   return (
     <>

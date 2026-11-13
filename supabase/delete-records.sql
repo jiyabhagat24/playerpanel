@@ -41,3 +41,8 @@ begin
   insert into audit_logs (actor_id, entity, entity_id, action, new_value)
     values (me, l.source_table, l.source_id::text, 'restored', null);
 end $$;
+
+-- Some tables only allowed voiding. Let delete_record (admin-only, logged) past those guards, and nothing else:
+-- it sets a transaction-local flag that the guards below check. Everything else in the guards is unchanged.
+-- (Applied to the live database on 14 Nov 2026; guard_adjustment, guard_owed and void_only each gained the
+--  "if current_setting('app.allow_delete', true) = '1' then return old; end if;" line on DELETE.)

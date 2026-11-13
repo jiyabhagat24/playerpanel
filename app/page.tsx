@@ -33,7 +33,7 @@ export default function Dashboard() {
 
   const events = [
     ...db.audit.map((a) => ({ at: a.at, t: `${label(a.entity)} ${a.action}${a.newValue ? " · " + a.newValue : ""}` })),
-    ...db.players.map((p) => ({ at: p.createdAt, t: `New player · ${p.name}` })),
+    ...db.players.filter((p) => !p.deletedAt).map((p) => ({ at: p.createdAt, t: `New player · ${p.name}` })),
     ...db.payments.map((p) => ({ at: p.createdAt, t: `Payment submitted · ${name(p.playerId)} ${inr(p.amount)}` })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 9);
 
@@ -42,7 +42,7 @@ export default function Dashboard() {
       <PageHeader title="Dashboard" desc="Players, payments and settlements at a glance." />
       <TodaySummary />
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-5 mb-5">
-        <Stat label="Total players" value={db.players.length} hint="Everyone who has joined" />
+        <Stat label="Total players" value={db.players.filter((p) => !p.deletedAt).length} hint="Everyone who has joined" />
         <Stat label="Active players" value={db.players.filter((p) => p.status === "active").length} hint="Players who are switched on" />
         <Stat label="Pending payments" value={pend} hint="Payments waiting to be checked" />
         <Stat label="Awaiting verification" value={awaiting} hint="Payments that need a closer look" tone={awaiting ? "text-amber-600 dark:text-amber-300" : ""} />

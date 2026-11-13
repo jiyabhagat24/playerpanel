@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu, Hexagon } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { label } from "@/lib/format";
@@ -32,8 +32,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [chatWaiting, setChatWaiting] = useState(0);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
-  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") !== "light"); } catch {} }, []);
-  useEffect(() => { document.documentElement.classList.toggle("dark", dark); try { localStorage.setItem("ops-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
+  const themeReady = useRef(false);
+  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
+  useEffect(() => { if (!themeReady.current) { themeReady.current = true; return; } document.documentElement.classList.toggle("dark", dark); try { localStorage.setItem("ops-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
   useEffect(() => setOpen(false), [path]);
   // Pick up payments queued from chat screenshots. ponytail: polling; Supabase Realtime if 30s feels slow.
   useEffect(() => { if (!live || auth !== "ready") return; const t = setInterval(() => { if (!document.hidden) refresh(); }, 30000); return () => clearInterval(t); }, [live, auth, refresh]);
@@ -56,7 +57,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   void checkPayment;
 
   // Until we know who is signed in, show nothing of the panel (no sidebar, no pages).
-  if (live && !ready) return <div className="min-h-screen grid place-items-center bg-[#0b1220] text-[#8b9ab3] text-sm">Loading…</div>;
+  if (live && !ready) return <div className="min-h-screen grid place-items-center bg-bg text-mute text-sm">Loading…</div>;
   if (live && ready && auth !== "ready") return <Login />;
   // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
   let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}

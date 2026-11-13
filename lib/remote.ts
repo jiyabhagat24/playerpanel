@@ -55,9 +55,9 @@ const SPECS: Spec[] = [
 ];
 
 const PAGE = 1000;
-async function fetchAll(sb: SupabaseClient, table: string, order: string) {
+async function fetchAll(sb: SupabaseClient, table: string, order: string, max = Infinity) {
   const out: Row[] = [];
-  for (let from = 0; ; from += PAGE) {
+  for (let from = 0; from < max; from += PAGE) {
     const { data, error } = await sb.from(table).select("*").order(order, { ascending: false }).range(from, from + PAGE - 1);
     if (error) throw new Error(`${table}: ${error.message}`);
     out.push(...(data ?? []));
@@ -66,6 +66,8 @@ async function fetchAll(sb: SupabaseClient, table: string, order: string) {
   return out;
 }
 
+// ponytail: only the newest rows of these ever-growing tables are loaded; add paging if older history is needed on screen.
+const MAX: Record<string, number> = { audit_logs: 500, ledger_entries: 5000 };
 const ORDER: Record<string, string> = { rake_records: "period_start", credits: "created_at", rakeback_calculations: "period_start", settlements: "id" };
 
 export async function loadAll(sb: SupabaseClient, meId: string): Promise<DB> {
@@ -73,8 +75,8 @@ export async function loadAll(sb: SupabaseClient, meId: string): Promise<DB> {
   const keyOf: Record<string, string> = { admins: "admins", players: "players", payment_accounts: "accounts", payments: "payments", merchant_transactions: "merchant", rake_records: "rake", credits: "credits", rakeback_calculations: "calcs", settlements: "settlements", ledger_entries: "ledger", support_tickets: "tickets", audit_logs: "audit" };
   // Everything is requested at once: the panel opens after one round trip, not five in a row.
   const [rows, logs, st] = await Promise.all([
-    Promise.all(SPECS.map((sp) => fetchAll(sb, sp.table, ORDER[sp.table] ?? "created_at").catch(async () => fetchAll(sb, sp.table, "id")))),
-    fetchAll(sb, "payment_verification_logs", "timestamp"),
+    Promise.all(SPECS.map((sp) => fetchAll(sb, sp.table, ORDER[sp.table] ?? "created_at", MAX[sp.table]).catch(async () => fetchAll(sb, sp.table, "id", MAX[sp.table])))),
+    fetchAll(sb, "payment_verification_logs", "timestamp", 5000),
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle().then((r) => r.data),
   ]);
   SPECS.forEach((sp, i) => { db[keyOf[sp.table]] = rows[i].map(sp.from); });

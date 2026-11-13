@@ -21,7 +21,8 @@ export default function Settlement() {
   const [confirm, setConfirm] = useState<null | "under_review" | "approved" | "settled">(null);
   const [adj, setAdj] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const [voidAdj, setVoidAdj] = useState<string | null>(null); const [reason, setReason] = useState("");
-  const can = allowed("settlement");
+  const can = allowed("settlement"); // admins: approve, settle, adjust
+  const canReview = allowed("rake"); // all staff: calculate and send to review
   const calcs = db.calcs.filter((c) => c.weekStart === wk);
   const has = (s: string) => calcs.some((c) => c.status === s);
   const entries = weekRows(db, wk); // one shared source for every number on this page
@@ -79,9 +80,9 @@ export default function Settlement() {
           hint="Money players owe us now" />
       </div>
       <div className="flex flex-wrap gap-2 mb-4">
-        <button className="btn" disabled={!can} onClick={() => run(calculateWeek(wk), "Week calculated")}><Calculator size={14} />Calculate Week</button>
-        {steps.map((s) => <button key={s.to} className="btn btn-primary" disabled={!can || !has(s.from)} onClick={() => { setErr(""); setConfirm(s.to); }}>{s.icon}{s.label}</button>)}
-        {!can && <span className="text-xs text-mute self-center">Your role cannot manage settlements.</span>}
+        <button className="btn" disabled={!canReview} onClick={() => run(calculateWeek(wk), "Week calculated")}><Calculator size={14} />Calculate Week</button>
+        {steps.map((s) => <button key={s.to} className="btn btn-primary" disabled={!(s.to === "under_review" ? canReview : can) || !has(s.from)} onClick={() => { setErr(""); setConfirm(s.to); }}>{s.icon}{s.label}</button>)}
+        {!can && <span className="text-xs text-mute self-center">You can calculate and send to review. Only an admin can approve and settle.</span>}
       </div>
       <ErrorText text={err} />
       <Card title={`Week ${weekLabel(wk)}`} sub="To settle one player early (for example someone leaving mid-week): record their rake so far on the Rake page, then use the buttons on their row." pad={false}>
@@ -98,13 +99,13 @@ export default function Settlement() {
                 : rf > 0 ? <span key="ow" className="text-amber-600 dark:text-amber-300">Refund {inr(rf)}</span>
                 : e.calc && ["approved", "settled"].includes(e.calc.status) && e.final < 0 ? <Badge key="ow" tone="green">Cleared</Badge> : "—",
               e.calc ? <Status key="s" s={e.calc.status} /> : <span key="s" className="text-mute">Not calculated</span>,
-              !can ? "" : <span key="a" className="flex gap-1 flex-wrap">
+              !canReview ? "" : <span key="a" className="flex gap-1 flex-wrap">
                 {!e.calc && <button className="btn btn-primary" onClick={() => run(calculateWeek(wk, e.playerId), "Calculated")}>Calculate</button>}
                 {e.calc?.status === "pending" && <button className="btn btn-primary" onClick={() => run(advanceCalc(e.calc!.id, "under_review"), "Moved to review")}>Review</button>}
-                {e.calc?.status === "under_review" && <button className="btn btn-primary" onClick={() => { setErr(""); setOne({ id: e.calc!.id, to: "approved", who: name(e.playerId) ?? "", amount: e.final }); }}>Approve</button>}
-                {e.calc?.status === "approved" && <button className="btn btn-primary" onClick={() => { setErr(""); setOne({ id: e.calc!.id, to: "settled", who: name(e.playerId) ?? "", amount: e.toPay }); }}>Mark settled</button>}
-                {live && e.calc && e.calc.status !== "settled" && e.toPay > 0 && ow > 0 && <button className="btn" onClick={() => setDeduct({ playerId: e.playerId, calcId: e.calc!.id, who: name(e.playerId) ?? "", final: e.final, weekStart: wk })}>Deduct owed</button>}
-                {live && e.calc && ["approved", "settled"].includes(e.calc.status) && <button className="btn" onClick={() => { setErr(""); setAdj(e.calc!.id); }}>Adjust</button>}
+                {can && e.calc?.status === "under_review" && <button className="btn btn-primary" onClick={() => { setErr(""); setOne({ id: e.calc!.id, to: "approved", who: name(e.playerId) ?? "", amount: e.final }); }}>Approve</button>}
+                {can && e.calc?.status === "approved" && <button className="btn btn-primary" onClick={() => { setErr(""); setOne({ id: e.calc!.id, to: "settled", who: name(e.playerId) ?? "", amount: e.toPay }); }}>Mark settled</button>}
+                {can && live && e.calc && e.calc.status !== "settled" && e.toPay > 0 && ow > 0 && <button className="btn" onClick={() => setDeduct({ playerId: e.playerId, calcId: e.calc!.id, who: name(e.playerId) ?? "", final: e.final, weekStart: wk })}>Deduct owed</button>}
+                {can && live && e.calc && ["approved", "settled"].includes(e.calc.status) && <button className="btn" onClick={() => { setErr(""); setAdj(e.calc!.id); }}>Adjust</button>}
               </span>];
           })} />
       </Card>

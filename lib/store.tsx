@@ -283,7 +283,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       n.calcs.filter((c) => c.playerId === x.playerId && x.date >= c.weekStart && x.date <= c.weekEnd).forEach((c) => refreshCalc(n, c));
     }),
 
-    calculateWeek: (weekStart, playerId) => mutate("settlement", (n) => {
+    calculateWeek: (weekStart, playerId) => mutate("rake", (n) => {
       let made = 0;
       for (const pid of weekPlayerIds(n, weekStart).filter((id) => !playerId || id === playerId)) {
         const ex = n.calcs.find((c) => c.playerId === pid && c.weekStart === weekStart);
@@ -301,7 +301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       if (!made) return playerId ? "Nothing to calculate: add this player's rake (or a credit) for the week first, or it is already approved." : "No rake or credits to calculate for this week.";
     }),
-    advanceCalc: (id, to) => mutate("settlement", (n) => {
+    advanceCalc: (id, to) => mutate(to === "under_review" ? "rake" : "settlement", (n) => {
       const c = n.calcs.find((x) => x.id === id); if (!c) return "Calculation not found.";
       const order = { pending: 0, under_review: 1, approved: 2, settled: 3 } as const;
       if (order[to] !== order[c.status] + 1) return `Cannot move from ${c.status.replace("_", " ")} to ${to.replace("_", " ")}.`;
@@ -315,7 +315,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       A(n, "calculation", id, to, prev, to);
     }),
-    advanceWeek: (weekStart, to) => mutate("settlement", (n) => {
+    advanceWeek: (weekStart, to) => mutate(to === "under_review" ? "rake" : "settlement", (n) => {
       const from = { under_review: "pending", approved: "under_review", settled: "approved" }[to] as Calc["status"];
       const rows = n.calcs.filter((c) => c.weekStart === weekStart && c.status === from);
       if (!rows.length) return `Nothing in "${from.replace("_", " ")}" to move forward.`;

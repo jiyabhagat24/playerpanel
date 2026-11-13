@@ -1,8 +1,9 @@
 "use client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, weekLabel, weekStartOf } from "@/lib/format";
+import { addDays, bizDay, weekLabel, weekStartOf } from "@/lib/format";
 
-export const currentWeek = () => weekStartOf(new Date());
+/** The week of the current panel day (a session after midnight still belongs to the day it started on). */
+export const currentWeek = () => weekStartOf(new Date(bizDay() + "T00:00:00"));
 
 export function WeekPicker({ value, onChange }: { value: string; onChange: (w: string) => void }) {
   return (
