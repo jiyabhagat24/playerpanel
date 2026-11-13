@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Card, Stat } from "./ui";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { inr } from "@/lib/format";
+import { bizDayStart, inr } from "@/lib/format";
 import { money, sumMoney } from "@/lib/calc";
 import { useOwedCtx } from "@/components/OwedProvider";
 
@@ -14,8 +14,7 @@ export function TodaySummary() {
   const { db, live, allowed } = useStore();
   const owedApi = useOwedCtx();
   const [d, setD] = useState<Data | null>(null);
-  const ist = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
-  const dayStart = () => new Date(`${ist()}T00:00:00+05:30`).toISOString();
+  const dayStart = bizDayStart;
 
   useEffect(() => {
     if (!supabase || !live) return;
@@ -45,7 +44,7 @@ export function TodaySummary() {
   const x = d ?? { payouts: 0, routed: 0, pending: 0, bonuses: 0 };
   return (
     <div className="mb-5">
-      <Card title="Today's summary" sub="Admins only · today in IST">
+      <Card title="Today's summary" sub="Admins only · today = 12 PM to 6 AM IST">
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-6">
           <Stat label="Total buy-in" value={inr(sumMoney([direct, x.routed]))} hint="All money players added today" />
           <Stat label="Total cashout" value={inr(sumMoney([x.payouts, x.routed]))} hint="All money paid out today" />

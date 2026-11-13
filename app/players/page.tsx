@@ -19,7 +19,7 @@ export default function Players() {
   const [open, setOpen] = useState<string | null>(null); const [adding, setAdding] = useState(false);
   const wk = currentWeek();
 
-  const rows = useMemo(() => db.players.map((p) => {
+  const rows = useMemo(() => db.players.filter((p) => !p.deletedAt).map((p) => {
     const rake = db.rake.find((r) => r.playerId === p.id && r.weekStart === wk)?.rake ?? 0;
     const credit = sumMoney(db.credits.filter((c) => c.playerId === p.id && c.status === "approved" && c.date >= wk && c.date <= addDays(wk, 6)).map((c) => c.amount));
     const pendingPay = db.payments.some((x) => x.playerId === p.id && ["pending", "under_review", "mismatch", "duplicate"].includes(x.status));

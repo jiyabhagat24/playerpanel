@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Card, ErrorText, Overlay, Status, Table, useAct } from "./ui";
+import { Card, Confirm, ErrorText, Overlay, Status, Table, useAct } from "./ui";
 import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { d, dt, inr, label, weekLabel } from "@/lib/format";
@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { useOwedCtx } from "@/components/OwedProvider";
 
 export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { db, live, updatePlayer, allowed, refresh, role } = useStore();
+  const { db, live, updatePlayer, allowed, refresh, role, notify } = useStore();
   const owed = useOwedCtx();
   const [loginEmail, setLoginEmail] = useState("");
   const { err, run } = useAct();
@@ -17,6 +17,7 @@ export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void 
   const [edit, setEdit] = useState(false);
   const [pct, setPct] = useState("");
   const [reason, setReason] = useState("");
+  const [del, setDel] = useState(false);
   const p = db.players.find((x) => x.id === id);
   if (!p) return null;
 
@@ -67,6 +68,22 @@ export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void 
             </div>
             <ErrorText text={err} />
           </Card>
+        )}
+        {live && role === "admin" && (
+          <Card title="Delete player" sub="Removes them from the panel and signs them out">
+            <p className="text-mute mb-2">Their data is kept for 30 days. They cannot sign in again until a new request from them is approved; choosing this player in that request restores everything.</p>
+            <button className="btn btn-danger" onClick={() => setDel(true)}>Delete player</button>
+            <ErrorText text={err} />
+          </Card>
+        )}
+        {del && (
+          <Confirm title={`Delete ${p.name}?`} confirm="Delete player" danger onClose={() => setDel(false)}
+            body={<p>{p.name} loses access now. Their payments, credits and history stay for 30 days and come back if you approve a new request from them in that time.</p>}
+            onConfirm={() => { void (async () => {
+              const { error } = await supabase!.rpc("delete_player", { p_player: id });
+              if (error) { notify("Could not delete: " + error.message); return; }
+              notify(`${p.name} deleted. Data kept for 30 days.`); onClose(); await refresh();
+            })(); }} />
         )}
         <Card title="Financial summary">
           <dl className="grid grid-cols-3 gap-3">

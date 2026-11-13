@@ -8,7 +8,7 @@ export type Permission =
 export interface Admin { id: string; name: string; email: string; role: "admin" | "employee"; status: "active" | "disabled"; createdAt: string }
 export interface Player {
   id: string; code: string; name: string; instagram: string; phone: string; clubggId: string;
-  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; payoutUpi?: string;
+  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string;
 }
 export interface PaymentAccount { id: string; name: string; identifier: string; status: "active" | "disabled" }
 /** Authorized merchant/bank record: the source of truth for verification. */

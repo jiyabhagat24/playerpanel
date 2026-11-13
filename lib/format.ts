@@ -30,3 +30,7 @@ export function addDays(s: string, n: number) {
 }
 export const weekLabel = (start: string) => `${d(start)} – ${d(addDays(start, 6))}`;
 export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(15))) / 100;
+/** The panel "day" starts at 12 PM IST and ends at 6 AM IST the next morning (13 Nov 12 PM to 14 Nov 6 AM is one day); anything from 6 AM to 12 PM is counted with the day that just ended. Returns that day's date (YYYY-MM-DD) for a timestamp. */
+export const bizDay = (t: string | number | Date = Date.now()) => new Date(new Date(t).getTime() + (330 - 720) * 60000).toISOString().slice(0, 10);
+/** ISO timestamp of when the current panel day began (12 PM IST). */
+export const bizDayStart = () => new Date(`${bizDay()}T12:00:00+05:30`).toISOString();

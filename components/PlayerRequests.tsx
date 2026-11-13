@@ -27,7 +27,7 @@ export function PlayerRequests() {
 
   const approve = async (r: Req) => {
     setBusy(true); setErr("");
-    const { error } = await supabase!.rpc("approve_player_signup", { p_signup: r.id, p_existing: link[r.id] || null });
+    const { error } = await supabase!.rpc("approve_player_signup", { p_signup: r.id, p_existing: (link[r.id] ?? guess(r)) || null });
     setBusy(false);
     if (error) { setErr(error.message); return; }
     notify(`${r.name} approved. They can sign in now.`);
@@ -41,7 +41,10 @@ export function PlayerRequests() {
 
   const pending = rows.filter((r) => r.status === "pending");
   const done = rows.filter((r) => r.status !== "pending");
-  const unlinked = db.players.filter((p) => !p.hasLogin);
+  const DAY30 = 30 * 864e5;
+  const unlinked = db.players.filter((p) => !p.hasLogin && (!p.deletedAt || Date.now() - new Date(p.deletedAt).getTime() < DAY30));
+  // Pre-select a recently deleted player whose ClubGG ID or Instagram matches the new request, so their old data is restored.
+  const guess = (r: Req) => unlinked.find((p) => p.deletedAt && ((r.clubgg_id && p.clubggId === r.clubgg_id) || p.instagram.toLowerCase() === r.instagram_username.toLowerCase()))?.id ?? "";
 
   return (
     <div className="mb-4">
@@ -50,8 +53,8 @@ export function PlayerRequests() {
         <Table head={["Name", "Instagram", "Phone", "ClubGG ID", "Email", "Requested", "Link to existing player", ""]} empty="No requests waiting."
           rows={pending.map((r) => [
             <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.clubgg_id || "—", r.email, ago(r.created_at),
-            <select key="l" className="input !w-auto" value={link[r.id] ?? ""} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">
-              <option value="">Create new player</option>{unlinked.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select>,
+            <select key="l" className="input !w-auto" value={link[r.id] ?? guess(r)} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">
+              <option value="">Create new player</option>{unlinked.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}{p.deletedAt ? " (deleted, restores their data)" : ""}</option>)}</select>,
             <span key="a" className="flex gap-1"><button className="btn btn-primary" disabled={busy} onClick={() => approve(r)}>Approve</button><button className="btn btn-danger" onClick={() => { setReason(""); setRej(r); }}>Reject</button></span>])} />
       </Card>
       {done.length > 0 && <div className="mt-4"><Card title="Reviewed requests" pad={false}>

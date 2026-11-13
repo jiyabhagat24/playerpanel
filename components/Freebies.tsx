@@ -5,7 +5,7 @@ import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, Stat, Table } f
 import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
-import { dt, inr, label } from "@/lib/format";
+import { bizDay, dt, inr, label } from "@/lib/format";
 
 interface Bonus { id: string; player_id: string; kind: "rakeback" | "freebie" | "other"; amount: number; note: string | null; given_by: string | null; given_at: string; voided_at: string | null; void_reason: string | null }
 const TONE = { rakeback: "violet", freebie: "green", other: "gray" } as const;
@@ -32,8 +32,8 @@ export function Freebies() {
 
   const valid = rows.filter((b) => !b.voided_at);
   const sum = (k?: string) => sumMoney(valid.filter((b) => !k || b.kind === k).map((b) => b.amount));
-  const istDay = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60000).toISOString().slice(0, 10);
-  const today = istDay(new Date().toISOString());
+  const istDay = (iso: string) => bizDay(iso); // panel day = 12 PM to 6 AM IST
+  const today = bizDay();
   const todayTotal = sumMoney(valid.filter((b) => istDay(b.given_at) === today).map((b) => b.amount));
   const name = (id: string) => db.players.find((p) => p.id === id)?.name ?? "—";
   const shown = rows.filter((b) => (kind === "all" || b.kind === kind) && (player === "all" || b.player_id === player));
