@@ -55,6 +55,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const current = NAV.find((n) => (n.href === "/" ? path === "/" : path === n.href || path.startsWith(n.href + "/")));
   void checkPayment;
 
+  // Until we know who is signed in, show nothing of the panel (no sidebar, no pages).
+  if (live && !ready) return <div className="min-h-screen grid place-items-center bg-[#0b1220] text-[#8b9ab3] text-sm">Loading…</div>;
   if (live && ready && auth !== "ready") return <Login />;
   // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
   let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}

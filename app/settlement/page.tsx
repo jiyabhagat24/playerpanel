@@ -4,6 +4,7 @@ import { Calculator, CheckCheck, Eye, Lock } from "lucide-react";
 import { Badge, Card, Confirm, ErrorText, Field, Overlay, PageHeader, Stat, Status, Table, useAct } from "@/components/ui";
 import { WeekPicker, currentWeek } from "@/components/WeekPicker";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { dt, inr, weekLabel } from "@/lib/format";
 import { sumMoney, weekRows } from "@/lib/calc";
 import { useOwedCtx } from "@/components/OwedProvider";
@@ -110,9 +111,9 @@ export default function Settlement() {
 
       {live && <div className="mt-4"><OwedBack owed={owed} /></div>}
       {weekAdjustments.length > 0 && <div className="mt-4"><Card title="Adjustments this week" sub="These are counted in Final settlement, To pay and Owed back." pad={false}>
-        <Table head={["When", "Player", "Amount", "Reason", "By", ""]} rows={weekAdjustments.map((a) => [dt(a.created_at), name(a.player_id), <span key="a" className={a.voided_at ? "line-through text-mute" : "tabular-nums"}>{a.amount > 0 ? "+" : ""}{inr(a.amount)}</span>, a.reason,
+        <Table head={["When", "Player", "Amount", "Reason", "By", "", ""]} rows={weekAdjustments.map((a) => [dt(a.created_at), name(a.player_id), <span key="a" className={a.voided_at ? "line-through text-mute" : "tabular-nums"}>{a.amount > 0 ? "+" : ""}{inr(a.amount)}</span>, a.reason,
           db.admins.find((x) => x.id === a.created_by)?.name ?? "—",
-          a.voided_at ? <Badge key="v" tone="gray">Voided: {a.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoidAdj(a.id); }}>Void</button> : ""])} /></Card></div>}
+          a.voided_at ? <Badge key="v" tone="gray">Voided: {a.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoidAdj(a.id); }}>Void</button> : "", <DeleteRecord key="x" table="settlement_adjustments" id={a.id} what="adjustment" onDone={owed.load} />])} /></Card></div>}
 
       {deduct && <DeductDialog owed={owed} target={deduct} onClose={() => setDeduct(null)} />}
       {one && (

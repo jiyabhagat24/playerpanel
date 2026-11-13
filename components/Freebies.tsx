@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, Stat, Table } from "./ui";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
 import { bizDay, dt, inr, label } from "@/lib/format";
@@ -65,10 +66,10 @@ export function Freebies() {
           <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>
         <ErrorText text={err} />
-        <Table head={["When", "Player", "Type", "Amount", "Note", "Given by", ""]} empty={loaded ? "Nothing recorded yet." : "Loading…"}
+        <Table head={["When", "Player", "Type", "Amount", "Note", "Given by", "", ""]} empty={loaded ? "Nothing recorded yet." : "Loading…"}
           rows={shown.map((b) => [dt(b.given_at), <span key="p" className="font-medium">{name(b.player_id)}</span>, <Badge key="k" tone={TONE[b.kind]}>{label(b.kind)}</Badge>,
             <span key="a" className={b.voided_at ? "line-through text-mute" : "tabular-nums"}>{inr(b.amount)}</span>, b.note || "—", db.admins.find((a) => a.id === b.given_by)?.name ?? "—",
-            b.voided_at ? <Badge key="v" tone="gray">Voided: {b.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(b); }}>Void</button> : ""])} />
+            b.voided_at ? <Badge key="v" tone="gray">Voided: {b.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(b); }}>Void</button> : "", <DeleteRecord key="x" table="bonuses" id={b.id} what="entry" onDone={load} />])} />
       </Card>
       {adding && (
         <Overlay title="Record rakeback / freebie" onClose={() => setAdding(false)}>

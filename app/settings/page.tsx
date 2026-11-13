@@ -1,5 +1,8 @@
 "use client";
-import { Card, ErrorText, PageHeader, Status, Table, useAct } from "@/components/ui";
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { Card, Confirm, ErrorText, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { PERMS, ROLE_DESC } from "@/lib/logic";
 import { dt, label } from "@/lib/format";
@@ -9,7 +12,8 @@ const ROLES = Object.keys(ROLE_DESC) as Role[];
 const STAFF_ROLES = ROLES.filter((r) => r !== "player") as ("admin" | "employee")[];
 
 export default function Settings() {
-  const { db, live, allowed, addAdmin, updateAdmin, addAccount, setSettings, resetDemo } = useStore();
+  const { db, live, allowed, addAdmin, updateAdmin, addAccount, setSettings, resetDemo, me, refresh, notify } = useStore();
+  const [rm, setRm] = useState<{ id: string; name: string } | null>(null);
   const { err, run } = useAct();
   const can = allowed("admin");
   const perms = Object.keys(PERMS) as (keyof typeof PERMS)[];
@@ -19,14 +23,24 @@ export default function Settings() {
       {!can && <p className="card p-3 mb-4 text-mute">Only a Super Admin can change these settings. You can view them.</p>}
       <div className="space-y-4">
         <Card title="Admin users" pad={false}>
-          <Table head={["Name", "Email", "Role", "Status", "Added"]} rows={db.admins.map((a) => [a.name, a.email,
+          <Table head={["Name", "Email", "Role", "Status", "Added", ""]} rows={db.admins.filter((a) => !a.removedAt).map((a) => [a.name, a.email,
             can ? <select key="r" className="input !w-auto" value={a.role} aria-label="Role" onChange={(e) => run(updateAdmin(a.id, { role: e.target.value as "admin" | "employee" }), "Role updated")}>{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select> : label(a.role),
-            can ? <button key="s" className="btn" onClick={() => run(updateAdmin(a.id, { status: a.status === "active" ? "disabled" : "active" }), "Status updated")}>{a.status === "active" ? "Disable" : "Enable"}</button> : <Status key="s" s={a.status} />, dt(a.createdAt)])} />
+            can ? <button key="s" className="btn" onClick={() => run(updateAdmin(a.id, { status: a.status === "active" ? "disabled" : "active" }), "Status updated")}>{a.status === "active" ? "Disable" : "Enable"}</button> : <Status key="s" s={a.status} />, dt(a.createdAt),
+            can && live && a.email !== me.email ? <button key="d" className="btn !px-2 btn-danger" aria-label={`Remove ${a.name}`} title="Remove" onClick={() => setRm({ id: a.id, name: a.name })}><Trash2 size={14} /></button> : ""])} />
           {can && <form className="flex flex-wrap gap-2 p-3 border-t border-line" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
             run(addAdmin({ name: String(f.get("n")), email: String(f.get("e")), role: String(f.get("r")) as "admin" | "employee" }), "Admin added", () => (e.target as HTMLFormElement).reset()); }}>
             <input name="n" className="input !w-44" placeholder="Name" required /><input name="e" type="email" className="input !w-56" placeholder="Email" required />
             <select name="r" className="input !w-auto" defaultValue="employee">{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select><button className="btn btn-primary">Add admin</button></form>}
           <div className="px-3 pb-3"><ErrorText text={err} /></div>
+          {rm && (
+            <Confirm title={`Remove ${rm.name}?`} confirm="Remove" danger onClose={() => setRm(null)}
+              body={<p>{rm.name} loses access immediately and their login is deleted. Past records they created or approved are kept.</p>}
+              onConfirm={() => { void (async () => {
+                const { error } = await supabase!.rpc("delete_admin", { p_id: rm.id });
+                if (error) { notify("Could not remove: " + error.message); return; }
+                notify(`${rm.name} removed`); await refresh();
+              })(); }} />
+          )}
         </Card>
         <Card title="Roles & permissions" pad={false}>
           <Table head={["Role", "Can do", ...perms.map((p) => label(p))]} rows={ROLES.map((r) => [<strong key="r">{label(r)}</strong>, ROLE_DESC[r], ...perms.map((p) => (PERMS[p].includes(r) ? "✓" : "—"))])} />

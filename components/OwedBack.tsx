@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Badge, Card, Confirm, ErrorText, Field, Overlay, Table } from "./ui";
 import type { OwedApi, OwedEvent } from "./useOwed";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { PROOF_BUCKET, supabase } from "@/lib/supabase";
 import { isLocked, money } from "@/lib/calc";
 import { dt, inr, weekLabel } from "@/lib/format";
@@ -97,10 +98,10 @@ export function OwedBack({ owed }: { owed: OwedApi }) {
       )}
       {hist && (
         <Overlay title={`Balance history · ${name(hist)}`} onClose={() => setHist(null)} wide>
-          <Table head={["When", "Type", "Amount", "Note", "By", ""]} empty="No history."
+          <Table head={["When", "Type", "Amount", "Note", "By", "", ""]} empty="No history."
             rows={histRows(hist).map((e, i) => [e.kind === "Shortfall" ? "Week end" : dt(e.at), <Badge key="k" tone={e.tone}>{e.kind}</Badge>,
               <span key="a" className={e.voided !== undefined ? "line-through text-mute" : "tabular-nums"}>{inr(e.amount)}</span>, e.note || "—", e.by,
-              e.voided !== undefined ? <Badge key="v" tone="gray">Voided: {e.voided}</Badge> : role === "admin" && e.voidId ? <button key={i} className="btn btn-danger" onClick={() => { setReason(""); setVoiding(e.voidId!); }}>Void</button> : ""])} />
+              e.voided !== undefined ? <Badge key="v" tone="gray">Voided: {e.voided}</Badge> : role === "admin" && e.voidId ? <button key={i} className="btn btn-danger" onClick={() => { setReason(""); setVoiding(e.voidId!); }}>Void</button> : "", e.voidId ? <DeleteRecord key={"d" + i} table="owed_balances" id={e.voidId} what="entry" onDone={owed.load} /> : ""])} />
           <p className="text-xs text-mute mt-3">Owed now: <strong className="text-ink">{inr(owed.owedNow(hist))}</strong>{owed.refundDue(hist) > 0 && <> · Refund due to player: <strong className="text-ink">{inr(owed.refundDue(hist))}</strong></>}</p>
         </Overlay>
       )}

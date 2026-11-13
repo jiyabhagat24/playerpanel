@@ -5,6 +5,7 @@ import { Badge, Card, PageHeader, Status, Table } from "@/components/ui";
 import { PaymentDrawer } from "@/components/PaymentDrawer";
 import { NewPayment } from "@/components/NewPayment";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { dt, inr, label, mask } from "@/lib/format";
 
 export default function Payments() {
@@ -25,7 +26,7 @@ export default function Payments() {
             <span key="c" className="font-mono">{p.code}</span>, pl(p.playerId)?.name, (p.amount > 0 ? inr(p.amount) : "—"), db.accounts.find((a) => a.id === p.accountId)?.identifier ?? "—",
             <span key="u" className="font-mono">{p.utr ? mask(p.utr) : "—"}</span>, dt(p.paymentTs), p.proofUrl ? <Badge key="p" tone="gray">Attached</Badge> : <span key="p" className="text-mute">None</span>,
             <Status key="s" s={p.status} />, p.verifiedBy ? `${db.admins.find((a) => a.id === p.verifiedBy)?.name} · ${dt(p.verifiedAt)}` : "—",
-            <button key="v" className="btn" onClick={() => setOpen(p.id)}>View</button>])} />
+            <span key="v" className="flex gap-1"><button className="btn" onClick={() => setOpen(p.id)}>View</button><DeleteRecord table="payments" id={p.id} what={`payment ${p.code}`} /></span>])} />
       </Card>
       {open && <PaymentDrawer id={open} onClose={() => setOpen(null)} />}
       {adding && <NewPayment onClose={() => setAdding(false)} />}

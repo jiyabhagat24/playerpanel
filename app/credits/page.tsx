@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Card, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { d, inr } from "@/lib/format";
 
 export default function Credits() {
@@ -16,9 +17,9 @@ export default function Credits() {
       <PageHeader title="Credits" desc="Mid-week advances. They are recorded separately and deducted only from the Monday payable, never from gross rakeback."
         actions={allowed("credits") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Issue credit</button>} />
       <Card pad={false}>
-        <Table head={["Player", "Amount", "Date", "Reason", "Approved by", "Status", "Notes"]} empty="No credits issued."
+        <Table head={["Player", "Amount", "Date", "Reason", "Approved by", "Status", "Notes", ""]} empty="No credits issued."
           rows={db.credits.map((c) => [<span key="n" className="font-medium">{db.players.find((p) => p.id === c.playerId)?.name}</span>, inr(c.amount), `${day(c.date)}, ${d(c.date)}`, c.reason,
-            db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—"])} />
+            db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—", <DeleteRecord key="x" table="credits" id={c.id} what="credit" />])} />
       </Card>
       {adding && (
         <Overlay title="Issue credit" onClose={() => setAdding(false)}>

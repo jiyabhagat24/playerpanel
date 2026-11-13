@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Plus } from "lucide-react";
 import { Badge, Card, Empty, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { PaymentDrawer } from "@/components/PaymentDrawer";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { checkPayment } from "@/lib/logic";
 import { ago, dt, inr, mask } from "@/lib/format";
 
@@ -45,9 +46,9 @@ export default function Verification() {
         })}
       </div>
       <Card title="Authorized merchant records" sub="Copy credits from your actual bank / merchant statement. These are the source of truth." pad={false}>
-        <Table head={["UTR", "Amount", "Account", "Time", "Used by"]} rows={db.merchant.map((t) => [
+        <Table head={["UTR", "Amount", "Account", "Time", "Used by", ""]} rows={db.merchant.map((t) => [
           <span key="u" className="font-mono">{t.utr}</span>, inr(t.amount), db.accounts.find((a) => a.id === t.accountId)?.identifier, dt(t.ts),
-          t.usedBy ? db.payments.find((p) => p.id === t.usedBy)?.code : <span key="n" className="text-mute">Unused</span>])} />
+          t.usedBy ? db.payments.find((p) => p.id === t.usedBy)?.code : <span key="n" className="text-mute">Unused</span>, <DeleteRecord key="x" table="merchant_transactions" id={t.id} what="merchant record" />])} />
       </Card>
       {open && <PaymentDrawer id={open} onClose={() => setOpen(null)} />}
       {adding && (

@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { Copy, Plus } from "lucide-react";
 import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, PageHeader, Stat, Table } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import { DeleteRecord } from "@/components/DeleteRecord";
 import { money, sumMoney } from "@/lib/calc";
 import { PROOF_BUCKET, supabase } from "@/lib/supabase";
 import { ago, dt, inr } from "@/lib/format";
@@ -133,12 +134,12 @@ export default function CashoutPage() {
                 </tr>
                 {open === c.id && <tr><td colSpan={9} className="td bg-panel2/40">
                   {pays.filter((p) => p.cashout_id === c.id).length === 0 ? <span className="text-mute">No payments yet.</span> : (
-                    <Table head={["When", "Type", "Amount", "From", "Reference", "Screenshot", "By", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
+                    <Table head={["When", "Type", "Amount", "From", "Reference", "Screenshot", "By", "", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
                       dt(p.created_at), p.kind === "payout" ? "We paid" : "Player buy-in", <span key="a" className={p.voided_at ? "line-through text-mute" : ""}>{inr(p.amount)}</span>,
                       p.kind === "buyin" ? who(p.from_player_id) : "—", p.reference || "—",
                       p.proof_path ? <button key="s" className="btn" onClick={() => viewProof(p.proof_path!)}>View</button> : "—",
                       db.admins.find((a) => a.id === p.created_by)?.name ?? "—",
-                      p.voided_at ? <Badge key="v" tone="gray">Voided: {p.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(p); }}>Void</button> : ""])} />)}
+                      p.voided_at ? <Badge key="v" tone="gray">Voided: {p.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(p); }}>Void</button> : "", <DeleteRecord key="x" table="cashout_payments" id={p.id} what="cashout payment" onDone={load} />])} />)}
                 </td></tr>}
               </Fragment>
             ))}</tbody></table></div>

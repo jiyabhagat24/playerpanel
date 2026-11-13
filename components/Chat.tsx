@@ -1,12 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, ImagePlus, Landmark, Send } from "lucide-react";
+import { Copy, ImagePlus, Landmark, Pin, PinOff, Send } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { dt } from "@/lib/format";
 import { useProofUrl } from "./useProof";
 
-export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null }
+export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null; pinned_at?: string | null }
 const BUCKET = "chat-images";
 
 function Img({ path }: { path: string }) {
@@ -73,10 +73,26 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     if (error) { setErr(error.message); return; }
     setErr(""); setEditing(null); await load();
   };
+  const pin = async (m: Msg) => {
+    const { error } = await supabase!.rpc("pin_message", { p_id: m.id, p_pinned: !m.pinned_at });
+    if (error) { setErr(error.message); return; }
+    setErr(""); await load();
+  };
+  const pinned = msgs.filter((m) => m.pinned_at).sort((a, b) => String(b.pinned_at).localeCompare(String(a.pinned_at)));
+  const preview = (m: Msg) => (m.kind === "image" ? "Screenshot" : m.kind === "upi" ? "UPI " + m.body : m.body ?? "");
   const copy =(v: string) => navigator.clipboard?.writeText(v).then(() => notify("Copied"));
 
   return (
     <div className="flex flex-col h-full min-h-[420px]">
+      {pinned.length > 0 && (
+        <div className="mb-2 rounded-lg border border-line bg-panel p-2 space-y-1" aria-label="Pinned messages">
+          {pinned.map((m) => (
+            <div key={m.id} className="flex items-center gap-2 text-[12.5px]"><Pin size={12} className="text-brand shrink-0" />
+              <span className="truncate flex-1" title={preview(m)}><span className="text-mute">{m.sender_name}: </span>{preview(m)}</span>
+              {as === "staff" && <button type="button" className="text-mute hover:text-ink" aria-label="Unpin" onClick={() => pin(m)}><PinOff size={13} /></button>}</div>
+          ))}
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto space-y-2 p-3 bg-panel2/50 rounded-lg" style={{ maxHeight: 420 }}>
         {msgs.length === 0 && <p className="text-center text-mute py-8">No messages yet.</p>}
         {msgs.map((m) => {
@@ -84,7 +100,9 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
               <div className={`max-w-[80%] rounded-xl px-3 py-2 ${mine ? "bg-brand text-white" : "bg-panel border border-line"}`}>
-                <div className={`text-[11px] mb-0.5 ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}</div>
+                <div className={`text-[11px] mb-0.5 flex items-center gap-1.5 ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}
+                  {m.pinned_at && <Pin size={11} aria-label="Pinned" />}
+                  {as === "staff" && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}</div>
                 {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
                 {m.kind === "upi" && (
                   <div><div className={`text-[11px] ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>

@@ -64,7 +64,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     const v = ver.current;
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setAuth("out"); setReady(true); return; }
+    if (!session) {
+      // Just back from Google: the session is still being read from the URL. Wait for SIGNED_IN instead of flashing the login page.
+      if (typeof window !== "undefined" && /access_token=|[?&]code=/.test(window.location.hash + window.location.search)) return;
+      setAuth("out"); setReady(true); return;
+    }
     // Start the heavy load now, alongside the role lookup, instead of after it.
     const loading = loadAll(supabase, "").then((d) => ({ d, e: null as Error | null }), (e: Error) => ({ d: null, e }));
     const { data: me } = await supabase.from("admins").select("id,status").eq("auth_user_id", session.user.id).maybeSingle();
