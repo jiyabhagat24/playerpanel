@@ -19,7 +19,7 @@ type Auth = "loading" | "out" | "noadmin" | "pending" | "rejected" | "ready";
 export interface SignupProfile { name: string; instagram: string; phone: string; clubggId: string }
 interface Ctx {
   live: boolean; auth: Auth; myPlayerId: string | null; pendingSignups: number; rejectReason: string;
-  signUp: (email: string, password: string, p: SignupProfile) => Promise<{ error?: string; confirm?: boolean }>; signIn: (email: string, password: string) => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
+  requestAccess: (p: SignupProfile) => Promise<string | null>; signInWithGoogle: () => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
   db: DB; ready: boolean; me: { id: string; name: string; email: string; role: Role; status: "active" | "disabled"; createdAt: string }; role: Role;
   allowed: (p: Permission) => boolean;
   toast: string; notify: (m: string) => void;
@@ -159,18 +159,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     live, auth, myPlayerId, pendingSignups, rejectReason, refresh: hydrate,
-    signUp: async (email, password, p) => {
-      const { data, error } = await supabase!.auth.signUp({ email, password, options: { data: { signup_name: p.name, signup_instagram: p.instagram, signup_phone: p.phone, signup_clubgg: p.clubggId } } });
-      if (error) return { error: error.message };
-      if (data.user && data.user.identities?.length === 0) return { error: "An account with this email already exists. Sign in instead." };
-      // File the request right now so it shows up for staff. (With email confirmation on there is no session yet; hydrate files it on first sign-in.)
-      if (data.session && data.user) {
-        const ins = await supabase!.from("player_signups").insert({ auth_user_id: data.user.id, email, name: p.name, instagram_username: p.instagram, phone: p.phone || null, clubgg_id: p.clubggId || null });
-        if (ins.error && ins.error.code !== "23505") return { error: "Could not file your request: " + ins.error.message };
-      }
-      return { confirm: !data.session };
+    // First-time Google users (no admin/player/request yet) file their request from the signed-in session.
+    requestAccess: async (p) => {
+      const { data: { user } } = await supabase!.auth.getUser();
+      if (!user) return "Not signed in.";
+      const ins = await supabase!.from("player_signups").insert({ auth_user_id: user.id, email: user.email, name: p.name, instagram_username: p.instagram, phone: p.phone || null, clubgg_id: p.clubggId || null });
+      if (ins.error && ins.error.code !== "23505") return "Could not file your request: " + ins.error.message;
+      await hydrate(); return null;
     },
-    signIn: async (email, password) => { const { error } = await supabase!.auth.signInWithPassword({ email, password }); return error ? error.message : null; },
+    signInWithGoogle: async () => { const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } }); return error ? error.message : null; },
     signOut: async () => { await supabase?.auth.signOut(); setDb(emptyDB()); setMyPlayerId(null); setAuth("out"); },
     db, ready, me, role: me.role, allowed, toast, notify,
 
