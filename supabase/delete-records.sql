@@ -25,7 +25,7 @@ begin
   insert into deleted_records (source_table, source_id, data, reason, deleted_by) values (p_table, p_id, j, btrim(p_reason), me);
   execute format('delete from %I where id = $1', p_table) using p_id;
   insert into audit_logs (actor_id, entity, entity_id, action, new_value, reason)
-    values (me, p_table, p_id::text, 'deleted', left(j::text, 500), btrim(p_reason));
+    values (me, p_table, p_id::text, 'deleted', j, btrim(p_reason));
 end $$;
 
 create or replace function restore_record(p_log uuid) returns void
