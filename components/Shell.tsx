@@ -28,7 +28,7 @@ const NAV = [
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed } = useStore();
+  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed, myPlayerId } = useStore();
   const [chatWaiting, setChatWaiting] = useState(0);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
@@ -56,6 +56,9 @@ export default function Shell({ children }: { children: ReactNode }) {
   void checkPayment;
 
   if (live && ready && auth !== "ready") return <Login />;
+  // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
+  let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}
+  if (live && ready && ((door === "player" && !myPlayerId) || (door === "team" && myPlayerId))) return <Login block={door === "player" ? "team-account" : "player-account"} />;
   if (live && ready && me.role === "player") return <PlayerHome />;
   return (
     <div className="min-h-screen lg:flex">

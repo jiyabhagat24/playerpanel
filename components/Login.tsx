@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useStore } from "@/lib/store";
 
-export default function Login() {
+export default function Login({ block }: { block?: "team-account" | "player-account" }) {
   const { auth, signInWithGoogle, requestAccess, signOut, rejectReason, refresh } = useStore();
   const [f, setF] = useState({ name: "", ig: "", phone: "", clubgg: "" });
   const [who, setWho] = useState<"team" | "player">("team");
@@ -13,7 +13,7 @@ export default function Login() {
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
-  const google = async () => { setBusy(true); setErr((await signInWithGoogle()) ?? ""); setBusy(false); };
+  const google = async () => { try { localStorage.setItem("ops-who", who); } catch {} setBusy(true); setErr((await signInWithGoogle()) ?? ""); setBusy(false); };
   const request = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr("");
     setErr((await requestAccess({ name: f.name.trim(), instagram: f.ig.trim().replace(/^@/, ""), phone: f.phone.trim(), clubggId: f.clubgg.trim() })) ?? "");
@@ -40,6 +40,10 @@ export default function Login() {
   const lbl = "block text-xs font-semibold text-[#cbd5e1] mb-1.5";
   const gold = "h-12 rounded-xl font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] disabled:opacity-60";
 
+  if (block) return wrap(<div className={card}>
+    <h1 className="text-lg font-semibold mb-1 text-white">{block === "team-account" ? "Team accounts can't sign in as a player" : "Players can't sign in as team"}</h1>
+    <p className="text-[#8b9ab3] mb-4 text-xs">{block === "team-account" ? "This is a 7deuce team account. Sign out, choose \"7deuce team\" in the dropdown, and sign in again." : "This is a player account. Sign out, choose \"Players\" in the dropdown, and sign in again."}</p>
+    <button className={gold} onClick={signOut}>Sign out</button></div>);
   // Team sign-in is for staff only: anyone else who got this far is not a team member.
   if (who === "team" && (auth === "noadmin" || auth === "pending" || auth === "rejected")) return wrap(<div className={card}>
     <h1 className="text-lg font-semibold mb-1 text-white">Team members only</h1>
