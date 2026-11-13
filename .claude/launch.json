@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "ops-panel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:plain"], "port": 3100 } ] }

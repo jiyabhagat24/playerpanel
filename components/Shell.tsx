@@ -32,7 +32,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [chatWaiting, setChatWaiting] = useState(0);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
-  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") === "dark"); } catch {} }, []);
+  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") !== "light"); } catch {} }, []);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); try { localStorage.setItem("ops-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
   useEffect(() => setOpen(false), [path]);
   // Pick up payments queued from chat screenshots. ponytail: polling; Supabase Realtime if 30s feels slow.

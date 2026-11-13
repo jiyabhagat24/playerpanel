@@ -1,6 +1,6 @@
 @tailwind base; @tailwind components; @tailwind utilities;
-:root{--bg:246 247 249;--panel:255 255 255;--panel2:243 244 247;--line:226 229 235;--ink:20 24 33;--mute:104 112 128;--brand:79 70 229}
-.dark{--bg:13 15 20;--panel:21 24 31;--panel2:27 31 40;--line:40 45 57;--ink:232 235 241;--mute:140 149 166;--brand:129 140 248}
+:root{--bg:240 247 244;--panel:255 255 255;--panel2:232 243 238;--line:214 228 221;--ink:11 18 32;--mute:91 107 128;--brand:5 150 105}
+.dark{--bg:11 18 32;--panel:17 26 46;--panel2:22 33 58;--line:38 52 82;--ink:230 237 243;--mute:139 154 179;--brand:5 150 105}
 body{@apply bg-bg text-ink font-sans antialiased text-[13.5px]}
 .card{@apply bg-panel border border-line rounded-xl}
 .btn{@apply inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-panel text-ink text-[13px] font-medium hover:bg-panel2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors}

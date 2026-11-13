@@ -14,7 +14,7 @@ export default function PlayerHome() {
   const { db, me, myPlayerId, signOut } = useStore();
   const owed = useOwedCtx();
   const [dark, setDark] = useState(false);
-  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") === "dark"); } catch {} }, []);
+  useEffect(() => { try { setDark(localStorage.getItem("ops-theme") !== "light"); } catch {} }, []);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
   const p = db.players.find((x) => x.id === myPlayerId);
   const deposits = sumMoney(db.payments.filter((x) => x.status === "verified").map((x) => x.amount));
