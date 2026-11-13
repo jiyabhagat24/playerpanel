@@ -22,7 +22,7 @@ export default function Settings() {
       <PageHeader title="Settings" desc="Admins, roles, payment accounts and system settings." />
       {!can && <p className="card p-3 mb-4 text-mute">Only a Super Admin can change these settings. You can view them.</p>}
       <div className="space-y-4">
-        <Card title="Admin users" pad={false}>
+        <Card title="Team" pad={false}>
           <Table head={["Name", "Email", "Role", "Status", "Added", ""]} rows={db.admins.filter((a) => !a.removedAt).map((a) => [a.name, a.email,
             can ? <select key="r" className="input !w-auto" value={a.role} aria-label="Role" onChange={(e) => run(updateAdmin(a.id, { role: e.target.value as "admin" | "employee" }), "Role updated")}>{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select> : label(a.role),
             can ? <button key="s" className="btn" onClick={() => run(updateAdmin(a.id, { status: a.status === "active" ? "disabled" : "active" }), "Status updated")}>{a.status === "active" ? "Disable" : "Enable"}</button> : <Status key="s" s={a.status} />, dt(a.createdAt),
@@ -30,7 +30,7 @@ export default function Settings() {
           {can && <form className="flex flex-wrap gap-2 p-3 border-t border-line" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
             run(addAdmin({ name: String(f.get("n")), email: String(f.get("e")), role: String(f.get("r")) as "admin" | "employee" }), "Admin added", () => (e.target as HTMLFormElement).reset()); }}>
             <input name="n" className="input !w-44" placeholder="Name" required /><input name="e" type="email" className="input !w-56" placeholder="Email" required />
-            <select name="r" className="input !w-auto" defaultValue="employee">{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select><button className="btn btn-primary">Add admin</button></form>}
+            <select name="r" className="input !w-auto" defaultValue="employee">{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select><button className="btn btn-primary">Add</button></form>}
           <div className="px-3 pb-3"><ErrorText text={err} /></div>
           {rm && (
             <Confirm title={`Remove ${rm.name}?`} confirm="Remove" danger onClose={() => setRm(null)}
