@@ -1,0 +1,6 @@
+node_modules
+.next
+.env.local
+.calc-check
+.next-prod
+.next-dev2

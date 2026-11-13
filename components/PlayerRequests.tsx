@@ -1,0 +1,69 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { Card, Confirm, Status, Table } from "@/components/ui";
+import { useStore } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+import { ago } from "@/lib/format";
+
+interface Req { id: string; email: string; name: string; instagram_username: string; phone: string | null; clubgg_id: string | null; status: string; reject_reason: string | null; created_at: string }
+
+export function PlayerRequests() {
+  const { live, allowed, db, refresh, notify } = useStore();
+  const [rows, setRows] = useState<Req[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [rej, setRej] = useState<Req | null>(null);
+  const [reason, setReason] = useState("");
+  const [link, setLink] = useState<Record<string, string>>({});
+  const [err, setErr] = useState("");
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("player_signups").select("*").order("created_at", { ascending: false }).limit(200);
+    if (error) setErr(error.message); else setRows((data ?? []) as Req[]);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (!live || !allowed("manage_players")) return null;
+
+  const approve = async (r: Req) => {
+    setBusy(true); setErr("");
+    const { error } = await supabase!.rpc("approve_player_signup", { p_signup: r.id, p_existing: link[r.id] || null });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    notify(`${r.name} approved. They can sign in now.`);
+    await Promise.all([load(), refresh()]);
+  };
+  const reject = async (r: Req) => {
+    const { error } = await supabase!.rpc("reject_player_signup", { p_signup: r.id, p_reason: reason });
+    if (error) return error.message;
+    notify("Request rejected"); setReason(""); await Promise.all([load(), refresh()]);
+  };
+
+  const pending = rows.filter((r) => r.status === "pending");
+  const done = rows.filter((r) => r.status !== "pending");
+  const unlinked = db.players.filter((p) => !p.hasLogin);
+
+  return (
+    <div className="mb-4">
+      {err && <p role="alert" className="text-red-600 dark:text-red-400 mb-3">{err}</p>}
+      <Card title={`Waiting for approval (${pending.length})`} pad={false}>
+        <Table head={["Name", "Instagram", "Phone", "ClubGG ID", "Email", "Requested", "Link to existing player", ""]} empty="No requests waiting."
+          rows={pending.map((r) => [
+            <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.clubgg_id || "—", r.email, ago(r.created_at),
+            <select key="l" className="input !w-auto" value={link[r.id] ?? ""} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">
+              <option value="">Create new player</option>{unlinked.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select>,
+            <span key="a" className="flex gap-1"><button className="btn btn-primary" disabled={busy} onClick={() => approve(r)}>Approve</button><button className="btn btn-danger" onClick={() => { setReason(""); setRej(r); }}>Reject</button></span>])} />
+      </Card>
+      {done.length > 0 && <div className="mt-4"><Card title="Reviewed requests" pad={false}>
+        <Table head={["Name", "Instagram", "Email", "Result", "Reason"]} empty="Nothing reviewed yet."
+          rows={done.map((r) => [r.name, "@" + r.instagram_username, r.email, <Status key="s" s={r.status === "approved" ? "verified" : "rejected"} />, r.reject_reason || "—"])} />
+      </Card></div>}
+      <p className="text-xs text-mute mt-3">Approving creates the player with your default rakeback % (Settings). An admin can change it afterwards from the player&apos;s profile.</p>
+      {rej && (
+        <Confirm title={`Reject ${rej.name}?`} confirm="Reject request" danger onClose={() => setRej(null)}
+          body={<><p>They will see this reason when they sign in.</p><textarea className="input mt-3" rows={3} placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" /></>}
+          onConfirm={() => { if (!reason.trim()) return "A reason is required."; reject(rej); }} />
+      )}
+    </div>
+  );
+}

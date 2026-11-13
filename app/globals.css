@@ -1,0 +1,13 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root{--bg:246 247 249;--panel:255 255 255;--panel2:243 244 247;--line:226 229 235;--ink:20 24 33;--mute:104 112 128;--brand:79 70 229}
+.dark{--bg:13 15 20;--panel:21 24 31;--panel2:27 31 40;--line:40 45 57;--ink:232 235 241;--mute:140 149 166;--brand:129 140 248}
+body{@apply bg-bg text-ink font-sans antialiased text-[13.5px]}
+.card{@apply bg-panel border border-line rounded-xl}
+.btn{@apply inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-panel text-ink text-[13px] font-medium hover:bg-panel2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors}
+.btn-primary{@apply bg-brand border-brand text-white hover:opacity-90 hover:bg-brand}
+.btn-danger{@apply text-red-600 dark:text-red-400}
+.input{@apply h-8 w-full rounded-lg border border-line bg-panel px-2.5 text-[13px] outline-none focus:ring-2 focus:ring-brand/40}
+textarea.input{@apply h-auto py-2}
+.th{@apply text-left text-[11px] font-semibold uppercase tracking-wide text-mute px-3 py-2 bg-panel2 whitespace-nowrap}
+.td{@apply px-3 py-2.5 border-t border-line align-middle}
+.label{@apply text-[11.5px] font-medium text-mute mb-1 block}

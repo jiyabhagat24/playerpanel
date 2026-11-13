@@ -1,0 +1,40 @@
+"use client";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Card, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
+import { useStore } from "@/lib/store";
+import { d, inr } from "@/lib/format";
+
+export default function Credits() {
+  const { db, allowed, addCredit } = useStore();
+  const { err, run, setErr } = useAct();
+  const [adding, setAdding] = useState(false);
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const day = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" });
+  return (
+    <>
+      <PageHeader title="Credits" desc="Mid-week advances. They are recorded separately and deducted only from the Monday payable, never from gross rakeback."
+        actions={allowed("credits") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Issue credit</button>} />
+      <Card pad={false}>
+        <Table head={["Player", "Amount", "Date", "Reason", "Approved by", "Status", "Notes"]} empty="No credits issued."
+          rows={db.credits.map((c) => [<span key="n" className="font-medium">{db.players.find((p) => p.id === c.playerId)?.name}</span>, inr(c.amount), `${day(c.date)}, ${d(c.date)}`, c.reason,
+            db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—"])} />
+      </Card>
+      {adding && (
+        <Overlay title="Issue credit" onClose={() => setAdding(false)}>
+          <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
+            run(addCredit({ playerId: String(f.get("p")), amount: Number(f.get("a")), date: String(f.get("d")), reason: String(f.get("r")), notes: String(f.get("n")) }), "Credit issued. It will be deducted at settlement.", () => setAdding(false)); }}>
+            <Field label="Player" span><select name="p" className="input">{db.players.filter((p) => p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name} · {p.rakebackPct}%</option>)}</select></Field>
+            <Field label="Amount (₹)"><input name="a" type="number" min="1" step="0.01" className="input" required /></Field>
+            <Field label="Date"><input name="d" type="date" defaultValue={today} className="input" required /></Field>
+            <Field label="Reason" span><input name="r" className="input" defaultValue="Mid-week request" required /></Field>
+            <Field label="Notes" span><textarea name="n" className="input" rows={2} /></Field>
+            <p className="col-span-2 text-xs text-mute">Approved by {db.admins.find((a) => a.id === db.currentAdminId)?.name}. Gross rakeback is not changed.</p>
+            <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary">Issue credit</button></div>
+            <div className="col-span-2"><ErrorText text={err} /></div>
+          </form>
+        </Overlay>
+      )}
+    </>
+  );
+}

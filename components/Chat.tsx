@@ -1,0 +1,131 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Copy, ImagePlus, Landmark, Send } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { supabase } from "@/lib/supabase";
+import { dt } from "@/lib/format";
+import { useProofUrl } from "./useProof";
+
+export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null }
+const BUCKET = "chat-images";
+
+function Img({ path }: { path: string }) {
+  const url = useProofUrl(path, BUCKET);
+  return url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Shared screenshot" className="max-h-56 rounded-lg border border-line" /></a> : <span className="text-mute">Loading image…</span>;
+}
+
+/** One conversation. `as` decides which side is "me". Polls every 5s (ponytail: swap for Supabase Realtime if that feels slow). */
+export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player" }) {
+  const { db, me, notify } = useStore();
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [text, setText] = useState(""); const [upi, setUpi] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const [acct, setAcct] = useState("");
+  const [editing, setEditing] = useState<{ id: string; v: string } | null>(null);
+  const [uid, setUid] = useState("");
+  useEffect(() => { supabase?.auth.getUser().then(({ data }) => setUid(data.user?.id ?? "")); }, []);
+  const end = useRef<HTMLDivElement>(null);
+  const accounts = db.accounts.filter((a) => a.status === "active");
+  const player = db.players.find((p) => p.id === playerId);
+
+  const load = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("player_messages").select("*").eq("player_id", playerId).order("created_at", { ascending: true }).limit(500);
+    if (error) setErr(error.message); else setMsgs((data ?? []) as Msg[]);
+  }, [playerId]);
+  // Live via Supabase Realtime; the slow timer is only a safety net.
+  useEffect(() => {
+    load(); const t = setInterval(load, 30000);
+    const ch = supabase?.channel("chat-" + playerId).on("postgres_changes", { event: "*", schema: "public", table: "player_messages", filter: "player_id=eq." + playerId }, load).subscribe();
+    return () => { clearInterval(t); if (ch) supabase!.removeChannel(ch); };
+  }, [load, playerId]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
+
+  const name = as === "staff" ? me.name || "Staff" : player?.name ?? "Player";
+  const send = async (row: Partial<Msg>) => {
+    setBusy(true); setErr("");
+    const { error } = await supabase!.from("player_messages").insert({ player_id: playerId, sender_role: as, sender_name: name, ...row });
+    setBusy(false);
+    if (error) { setErr(error.message); return false; }
+    await load(); return true;
+  };
+  const sendText = async (e: React.FormEvent) => { e.preventDefault(); if (text.trim() && await send({ kind: "text", body: text.trim() })) setText(""); };
+  const sendImage = async (file?: File) => {
+    if (!file) return;
+    if (file.size > 2097152 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setErr("Images must be PNG, JPEG or WebP up to 2 MB."); return; }
+    setBusy(true);
+    const path = `${playerId}/${crypto.randomUUID()}.${file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg"}`;
+    const up = await supabase!.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    setBusy(false);
+    if (up.error) { setErr("Upload failed: " + up.error.message); return; }
+    await send({ kind: "image", image_path: path });
+  };
+  const staffUpi = async () => { const a = accounts.find((x) => x.id === acct); if (a && await send({ kind: "upi", body: a.identifier })) setAcct(""); };
+  const playerUpi = async () => {
+    setBusy(true); setErr("");
+    const { error } = await supabase!.rpc("share_my_upi", { p_upi: upi });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    setUpi(""); notify("UPI shared"); await load();
+  };
+  const saveEdit = async () => {
+    if (!editing) return;
+    const { error } = await supabase!.rpc("edit_message", { p_id: editing.id, p_body: editing.v });
+    if (error) { setErr(error.message); return; }
+    setErr(""); setEditing(null); await load();
+  };
+  const copy =(v: string) => navigator.clipboard?.writeText(v).then(() => notify("Copied"));
+
+  return (
+    <div className="flex flex-col h-full min-h-[420px]">
+      <div className="flex-1 overflow-y-auto space-y-2 p-3 bg-panel2/50 rounded-lg" style={{ maxHeight: 420 }}>
+        {msgs.length === 0 && <p className="text-center text-mute py-8">No messages yet.</p>}
+        {msgs.map((m) => {
+          const mine = m.sender_role === as;
+          return (
+            <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
+              <div className={`max-w-[80%] rounded-xl px-3 py-2 ${mine ? "bg-brand text-white" : "bg-panel border border-line"}`}>
+                <div className={`text-[11px] mb-0.5 ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}</div>
+                {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
+                {m.kind === "upi" && (
+                  <div><div className={`text-[11px] ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>
+                    <div className="flex items-center gap-2 font-mono">{m.body}<button type="button" aria-label="Copy UPI" onClick={() => copy(m.body!)}><Copy size={13} /></button></div></div>
+                )}
+                {m.kind === "text" && (editing?.id === m.id ? (
+                  <div className="flex gap-1 items-center">
+                    <input className="input !h-7 text-ink" autoFocus value={editing.v} maxLength={1000} onChange={(e) => setEditing({ id: m.id, v: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); if (e.key === "Escape") setEditing(null); }} aria-label="Edit message" />
+                    <button type="button" className="btn !h-7 text-ink" onClick={saveEdit}>Save</button>
+                    <button type="button" className="btn !h-7 text-ink" onClick={() => setEditing(null)}>Cancel</button>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap break-words">{m.body}
+                    {m.edited_at && <span className={`text-[11px] ml-1 ${mine ? "text-white/70" : "text-mute"}`} title={m.original_body ? "Original: " + m.original_body : undefined}>(edited)</span>}
+                    {mine && m.sender_id === uid && <button type="button" className="text-[11px] ml-2 underline opacity-80" onClick={() => setEditing({ id: m.id, v: m.body ?? "" })}>Edit</button>}
+                  </p>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={end} />
+      </div>
+
+      <form onSubmit={sendText} className="flex gap-2 mt-3">
+        <input className="input" placeholder="Type a message" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Message" />
+        <label className="btn cursor-pointer" title="Send a screenshot"><ImagePlus size={14} /><input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { sendImage(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        <button className="btn btn-primary" disabled={busy || !text.trim()} aria-label="Send"><Send size={14} /></button>
+      </form>
+
+      <div className="flex gap-2 mt-2">
+        {as === "staff" ? (<>
+          <select className="input" value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Payment account to send">
+            <option value="">Send a payment UPI…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.identifier}</option>)}</select>
+          <button className="btn" type="button" disabled={busy || !acct} onClick={staffUpi}><Landmark size={14} />Send</button>
+        </>) : (<>
+          <input className="input" placeholder="Your UPI ID for payouts (name@bank)" value={upi} onChange={(e) => setUpi(e.target.value)} aria-label="Your UPI ID" />
+          <button className="btn" type="button" disabled={busy || !upi.trim()} onClick={playerUpi}><Landmark size={14} />Share</button>
+        </>)}
+      </div>
+      {err && <p role="alert" className="text-red-600 dark:text-red-400 text-xs mt-2">{err}</p>}
+    </div>
+  );
+}
