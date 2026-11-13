@@ -4,7 +4,7 @@ import { StoreProvider } from "@/lib/store";
 import Shell from "@/components/Shell";
 import { OwedProvider } from "@/components/OwedProvider";
 
-export const metadata: Metadata = { title: "PlayerOps — Operations Panel" };
+export const metadata: Metadata = { title: "7deuceOps — Operations Panel" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
