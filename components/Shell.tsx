@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       <aside className={`fixed lg:sticky top-0 z-40 h-screen w-60 shrink-0 bg-panel border-r border-line flex flex-col transition-transform ${open ? "" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex items-center gap-2.5 px-4 h-14 border-b border-line">
           <span className="grid place-items-center h-8 w-8 rounded-lg bg-brand text-white"><Hexagon size={16} /></span>
-          <div className="leading-tight"><div className="font-semibold">PlayerOps</div><div className="text-[10px] tracking-widest text-mute">OPERATIONS PANEL</div></div>
+          <div className="leading-tight"><div className="font-semibold">7deuceOps</div><div className="text-[10px] tracking-widest text-mute">OPERATIONS PANEL</div></div>
           <button className="btn !px-2 ml-auto" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
         </div>
         <nav className="flex-1 overflow-y-auto p-2.5 space-y-0.5">
