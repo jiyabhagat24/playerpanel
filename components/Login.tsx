@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 import { useStore } from "@/lib/store";
 
@@ -7,6 +7,9 @@ export default function Login() {
   const { auth, signIn, signInWithGoogle, requestAccess, signOut, rejectReason, refresh } = useStore();
   const [f, setF] = useState({ name: "", ig: "", phone: "", clubgg: "" });
   const [who, setWho] = useState<"team" | "player">("team");
+  // Remember the choice across the Google redirect.
+  useEffect(() => { try { if (localStorage.getItem("ops-who") === "player") setWho("player"); } catch {} }, []);
+  const pick = (w: "team" | "player") => { setWho(w); try { localStorage.setItem("ops-who", w); } catch {} };
   const [cred, setCred] = useState({ email: "", pw: "" });
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -41,6 +44,11 @@ export default function Login() {
   const lbl = "block text-xs font-semibold text-[#cbd5e1] mb-1.5";
   const gold = "h-12 rounded-xl font-semibold text-white bg-gradient-to-r from-[#059669] to-[#047857] disabled:opacity-60";
 
+  // Team sign-in is for staff only: anyone else who got this far is not a team member.
+  if (who === "team" && (auth === "noadmin" || auth === "pending" || auth === "rejected")) return wrap(<div className={card}>
+    <h1 className="text-lg font-semibold mb-1 text-white">Team members only</h1>
+    <p className="text-[#8b9ab3] mb-4 text-xs">This account isn&apos;t a 7deuce team member. If you are a player, sign out and choose <b>Players</b> in the dropdown.</p>
+    <div className="flex gap-2"><button className={gold + " flex-1"} onClick={() => { pick("player"); }}>I&apos;m a player</button><button className="h-12 rounded-xl px-5 border border-white/10 text-sm" onClick={signOut}>Sign out</button></div></div>);
   if (auth === "pending") return wrap(<div className={card}>
     <h1 className="text-lg font-semibold mb-1 text-white">Request received</h1>
     <p className="text-[#8b9ab3] mb-4">Your account is waiting for approval by our team. You can sign in to your account once it is approved.</p>
@@ -63,7 +71,7 @@ export default function Login() {
 
   return wrap(<>
     <span className="block text-[11px] font-bold tracking-widest text-[#6b7fa0] mb-2">I AM</span>
-    <select className={inp + " font-semibold mb-4"} value={who} onChange={(e) => setWho(e.target.value as "team" | "player")}>
+    <select className={inp + " font-semibold mb-4"} value={who} onChange={(e) => pick(e.target.value as "team" | "player")}>
       <option value="team">7deuce team</option><option value="player">Players</option></select>
     <div className={card}>
       <div className="flex items-center gap-2 text-sm font-semibold text-[#cbd5e1]"><ShieldCheck size={16} className="text-[#34d399]" />{who === "team" ? "7deuce team" : "Players"}</div>
