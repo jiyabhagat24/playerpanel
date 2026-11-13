@@ -19,7 +19,7 @@ type Auth = "loading" | "out" | "noadmin" | "pending" | "rejected" | "ready";
 export interface SignupProfile { name: string; instagram: string; phone: string; clubggId: string }
 interface Ctx {
   live: boolean; auth: Auth; myPlayerId: string | null; pendingSignups: number; rejectReason: string;
-  requestAccess: (p: SignupProfile) => Promise<string | null>; signInWithGoogle: () => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
+  requestAccess: (p: SignupProfile) => Promise<string | null>; signInWithGoogle: () => Promise<string | null>; signIn: (email: string, password: string) => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
   db: DB; ready: boolean; me: { id: string; name: string; email: string; role: Role; status: "active" | "disabled"; createdAt: string }; role: Role;
   allowed: (p: Permission) => boolean;
   toast: string; notify: (m: string) => void;
@@ -167,6 +167,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (ins.error && ins.error.code !== "23505") return "Could not file your request: " + ins.error.message;
       await hydrate(); return null;
     },
+    signIn: async (email, password) => { const { error } = await supabase!.auth.signInWithPassword({ email, password }); return error ? error.message : null; },
     signInWithGoogle: async () => { const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } }); return error ? error.message : null; },
     signOut: async () => { await supabase?.auth.signOut(); setDb(emptyDB()); setMyPlayerId(null); setAuth("out"); },
     db, ready, me, role: me.role, allowed, toast, notify,
