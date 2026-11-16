@@ -62,7 +62,7 @@ export default function Settings() {
           </Card>
         </div>
         <Card title="Audit log" sub="Who changed what, and why" pad={false}>
-          <Table head={["When", "Who", "Entity", "Action", "Old", "New", "Reason"]} empty="No audit entries yet." rows={db.audit.slice(0, 40).map((a) => [dt(a.at), db.admins.find((x) => x.id === a.actor)?.name, label(a.entity), a.action, a.oldValue || "—", a.newValue || "—", a.reason || "—"])} />
+          <Table head={["When", "Who", "Entity", "Action", "Old", "New", "Reason"]} empty="No audit entries yet." rows={db.audit.slice(0, 30).map((a) => [dt(a.at), db.admins.find((x) => x.id === a.actor)?.name, label(a.entity), a.action, a.oldValue || "—", a.newValue || "—", a.reason || "—"])} />
         </Card>
       </div>
     </>

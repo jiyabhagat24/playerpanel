@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Calculator } from "lucide-react";
 import { Card, ErrorText, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { Freebies } from "@/components/Freebies";
+import { DayClose } from "@/components/DayClose";
 import { WeekPicker, currentWeek } from "@/components/WeekPicker";
 import { useStore } from "@/lib/store";
 import { inr, weekLabel } from "@/lib/format";
@@ -42,6 +43,7 @@ export default function Rakeback() {
             c ? <Status key="s" s={c.status} /> : <span key="s" className="text-mute">Preview</span>])} />
       </Card>
       <p className="text-xs text-mute mt-3">Rows marked “Preview” are live estimates. Use <strong>Calculate week</strong> to save them; approved weeks are locked and changed only through adjustments.</p>
+      <DayClose />
       <div className="mt-8"><Freebies /></div>
     </>
   );

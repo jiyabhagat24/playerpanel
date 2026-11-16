@@ -34,3 +34,5 @@ export const round2 = (n: number) => Math.round(Number((n * 100).toPrecision(15)
 export const bizDay = (t: string | number | Date = Date.now()) => new Date(new Date(t).getTime() + (330 - 720) * 60000).toISOString().slice(0, 10);
 /** ISO timestamp of when the current panel day began (12 PM IST). */
 export const bizDayStart = () => new Date(`${bizDay()}T12:00:00+05:30`).toISOString();
+/** ISO timestamp of the moment a panel day (YYYY-MM-DD) closes: 12 PM IST the next day. */
+export const bizDayEnd = (day: string) => new Date(`${addDays(day, 1)}T12:00:00+05:30`).toISOString();
