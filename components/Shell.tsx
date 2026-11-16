@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu, Hexagon } from "lucide-react";
+import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { label } from "@/lib/format";
 import { checkPayment } from "@/lib/logic";
@@ -67,7 +67,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-screen lg:flex">
       <aside className={`fixed lg:sticky top-0 z-40 h-screen w-64 shrink-0 bg-panel border-r border-line flex flex-col transition-transform ${open ? "" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex items-center gap-2.5 px-4 h-14 border-b border-line">
-          <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-br from-brand to-brand/70 text-[rgb(var(--brand-ink))] shadow-[0_8px_18px_-8px_rgb(var(--brand)/.9)]"><Hexagon size={17} /></span>
+          <img src="/logo-mark.svg" width="36" height="36" alt="7deuce" className="h-9 w-9 rounded-xl" />
           <div className="leading-tight"><div className="font-semibold">7deuceOps</div><div className="text-[10px] tracking-widest text-mute">OPERATIONS PANEL</div></div>
           <button className="btn !px-2 ml-auto" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
         </div>
