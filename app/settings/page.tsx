@@ -14,6 +14,7 @@ const STAFF_ROLES = ROLES.filter((r) => r !== "player") as ("admin" | "employee"
 export default function Settings() {
   const { db, live, allowed, addAdmin, updateAdmin, addAccount, setSettings, resetDemo, me, refresh, notify } = useStore();
   const [rm, setRm] = useState<{ id: string; name: string } | null>(null);
+  const [rmAcct, setRmAcct] = useState<{ id: string; name: string } | null>(null);
   const { err, run } = useAct();
   const can = allowed("admin");
   const perms = Object.keys(PERMS) as (keyof typeof PERMS)[];
@@ -32,6 +33,21 @@ export default function Settings() {
             <input name="n" className="input !w-44" placeholder="Name" required /><input name="e" type="email" className="input !w-56" placeholder="Email" required />
             <select name="r" className="input !w-auto" defaultValue="employee">{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select><button className="btn btn-primary">Add</button></form>}
           <div className="px-3 pb-3"><ErrorText text={err} /></div>
+          {rmAcct && (
+            <Confirm title={`Delete ${rmAcct.name}?`} confirm="Delete" danger onClose={() => setRmAcct(null)}
+              body={<p>This UPI account is removed from the list. If payments or bank records already use it, it can't be deleted, so it is switched off instead and stops showing in dropdowns.</p>}
+              onConfirm={() => { void (async () => {
+                const { data, error } = await supabase!.from("payment_accounts").delete().eq("id", rmAcct.id).select("id");
+                if (!error && !data?.length) { notify("Not deleted: the database does not allow admins to delete payment accounts yet (run supabase/payment-account-delete.sql)."); return; }
+                if (!error) { notify(`${rmAcct.name} deleted`); await refresh(); return; }
+                if (error.code === "23503") {
+                  const off = await supabase!.from("payment_accounts").update({ status: "disabled" }).eq("id", rmAcct.id);
+                  if (off.error) { notify("Could not delete or disable: " + off.error.message); return; }
+                  notify(`${rmAcct.name} is used by payments, so it was disabled instead`); await refresh(); return;
+                }
+                notify("Could not delete: " + error.message);
+              })(); }} />
+          )}
           {rm && (
             <Confirm title={`Remove ${rm.name}?`} confirm="Remove" danger onClose={() => setRm(null)}
               body={<p>{rm.name} loses access immediately and their login is deleted. Past records they created or approved are kept.</p>}
@@ -47,7 +63,8 @@ export default function Settings() {
         </Card>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card title="Payment accounts" pad={false}>
-            <Table head={["Name", "Identifier", "Status"]} rows={db.accounts.map((a) => [a.name, <span key="i" className="font-mono">{a.identifier}</span>, <Status key="s" s={a.status} />])} />
+            <Table head={["Name", "Identifier", "Status", ""]} rows={db.accounts.map((a) => [a.name, <span key="i" className="font-mono">{a.identifier}</span>, <Status key="s" s={a.status} />,
+              can && live ? <button key="d" className="btn !px-2 btn-danger" aria-label={`Delete ${a.name}`} title="Delete" onClick={() => setRmAcct({ id: a.id, name: a.name })}><Trash2 size={14} /></button> : ""])} />
             {can && <form className="flex gap-2 p-3 border-t border-line" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
               run(addAccount(String(f.get("n")), String(f.get("i"))), "Account added", () => (e.target as HTMLFormElement).reset()); }}>
               <input name="n" className="input" placeholder="Account name" required /><input name="i" className="input" placeholder="Identifier" required /><button className="btn btn-primary">Add</button></form>}
