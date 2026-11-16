@@ -80,6 +80,7 @@ export async function loadAll(sb: SupabaseClient, meId: string): Promise<DB> {
     sb.from("app_settings").select("*").eq("id", 1).maybeSingle().then((r) => r.data),
   ]);
   SPECS.forEach((sp, i) => { db[keyOf[sp.table]] = rows[i].map(sp.from); });
+  db.payments = db.payments.filter((x: any) => !String(x.proofUrl ?? "").includes("/fwd-")); // forwarded chat screenshots are not payments
   const payById = new Map<string, any>(db.payments.map((x: any) => [x.id, x]));
   for (const l of logs) payById.get(l.payment_id)?.log.push({ action: l.action, adminId: l.admin_id, reason: s(l.reason), ts: l.timestamp }); // verification logs belong to their payment
   db.settings = { defaultRakeback: n(st?.default_rakeback ?? 30), timeToleranceMin: n(st?.time_tolerance_min ?? 10) };

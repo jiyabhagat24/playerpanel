@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, ImagePlus, Landmark, Pin, PinOff, Send } from "lucide-react";
+import { Copy, Forward, ImagePlus, Landmark, Pin, PinOff, Send } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { dt } from "@/lib/format";
 import { useProofUrl } from "./useProof";
+import { Overlay } from "./ui";
 
 export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null; pinned_at?: string | null }
 const BUCKET = "chat-images";
@@ -73,6 +74,25 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     if (error) { setErr(error.message); return; }
     setErr(""); setEditing(null); await load();
   };
+  // Forward any message into another player's chat. A player's UPI goes as plain text so it never reads like our own payment instruction; a screenshot is copied into the target player's folder.
+  const [fwd, setFwd] = useState<Msg | null>(null); const [fwdTo, setFwdTo] = useState("");
+  const canForward = (m: Msg) => as === "staff";
+  const forward = async () => {
+    if (!fwd || !fwdTo) return;
+    setBusy(true);
+    let row: Partial<Msg> = { kind: "text", body: "Forwarded: " + fwd.body };
+    if (fwd.kind === "upi") row = fwd.sender_role === "staff" ? { kind: "upi", body: fwd.body } : { kind: "text", body: `Forwarded (UPI shared by ${fwd.sender_name}): ${fwd.body}` };
+    if (fwd.kind === "image" && fwd.image_path) {
+      const path = `${fwdTo}/fwd-${crypto.randomUUID()}.${fwd.image_path.split(".").pop() || "jpg"}`; // "fwd-" marks a forwarded copy so it never becomes a payment
+      const cp = await supabase!.storage.from(BUCKET).copy(fwd.image_path, path);
+      if (cp.error) { setBusy(false); setErr("Could not copy the screenshot: " + cp.error.message); return; }
+      row = { kind: "image", image_path: path };
+    }
+    const { error } = await supabase!.from("player_messages").insert({ player_id: fwdTo, sender_role: "staff", sender_name: name, ...row });
+    setBusy(false);
+    if (error) { setErr(error.message); return; }
+    setErr(""); setFwd(null); setFwdTo(""); notify("Forwarded to " + (db.players.find((x) => x.id === fwdTo)?.name ?? "player"));
+  };
   const pin = async (m: Msg) => {
     const { error } = await supabase!.rpc("pin_message", { p_id: m.id, p_pinned: !m.pinned_at });
     if (error) { setErr(error.message); return; }
@@ -102,7 +122,8 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
               <div className={`max-w-[80%] rounded-xl px-3 py-2 ${mine ? "bg-brand text-white" : "bg-panel border border-line"}`}>
                 <div className={`text-[11px] mb-0.5 flex items-center gap-1.5 ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}
                   {m.pinned_at && <Pin size={11} aria-label="Pinned" />}
-                  {as === "staff" && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}</div>
+                  {canForward(m) && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label="Forward message" title="Forward" onClick={() => { setFwd(m); setFwdTo(""); }}><Forward size={12} /></button>}
+                  {as === "staff" && <button type="button" className={`${canForward(m) ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}</div>
                 {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
                 {m.kind === "upi" && (
                   <div><div className={`text-[11px] ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>
@@ -144,6 +165,13 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
         </>)}
       </div>
       {err && <p role="alert" className="text-red-600 dark:text-red-400 text-xs mt-2">{err}</p>}
+      {fwd && (
+        <Overlay title="Forward message" onClose={() => setFwd(null)}>
+          <p className="text-mute mb-2 text-xs">{fwd.kind === "image" ? "Screenshot" : (fwd.kind === "upi" ? "UPI " : "") + fwd.body}</p>
+          <select className="input" value={fwdTo} onChange={(e) => setFwdTo(e.target.value)} aria-label="Send to player"><option value="">Choose a player…</option>{db.players.filter((x) => x.id !== playerId && !x.deletedAt && x.status === "active").map((x) => <option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select>
+          <div className="flex justify-end gap-2 mt-4"><button type="button" className="btn" onClick={() => setFwd(null)}>Cancel</button><button type="button" className="btn btn-primary" disabled={!fwdTo || busy} onClick={forward}>Forward</button></div>
+        </Overlay>
+      )}
     </div>
   );
 }
