@@ -24,7 +24,7 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
     <div className="min-h-screen grid place-items-center p-4 bg-[#101b21] text-[#e2e4f1]">
       <div className="w-full max-w-[504px]">
         <div className="rounded-[36px] bg-[#0b1419] h-40 grid place-items-center mb-8">
-          <div className="flex flex-col items-center gap-2"><img src="/logo.svg" alt="7deuce" className="h-[72px] w-auto" /><div className="text-[11px] font-semibold tracking-[.2em] text-[#b9a4ad]">OPERATIONS PANEL</div></div>
+          <img src="/logo.svg" alt="7deuce" className="h-24 w-auto" />
         </div>
         {children}
       </div>

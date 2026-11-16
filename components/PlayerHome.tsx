@@ -32,7 +32,7 @@ export default function PlayerHome() {
   return (
     <div className="min-h-screen">
       <header className="h-14 border-b border-line bg-panel flex items-center justify-between px-4 lg:px-6">
-        <div className="flex items-center gap-2.5"><img src="/logo-mark.svg" width="32" height="32" alt="7deuce" className="h-8 w-8 rounded-lg" /><strong>PlayerOps</strong><span className="text-mute">· My account</span></div>
+        <div className="flex items-center gap-2.5"><img src="/logo.svg" alt="7deuce" className="h-8 w-auto" /><span className="text-mute">· My account</span></div>
         <div className="flex items-center gap-2"><span className="text-mute hidden sm:inline">{me.name}</span>
           <button className="btn !px-2" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
           <button className="btn" onClick={signOut}>Sign out</button></div>
