@@ -6,6 +6,6 @@ export default {
     bg: "rgb(var(--bg) / <alpha-value>)", panel: "rgb(var(--panel) / <alpha-value>)", panel2: "rgb(var(--panel2) / <alpha-value>)",
     line: "rgb(var(--line) / <alpha-value>)", ink: "rgb(var(--ink) / <alpha-value>)", mute: "rgb(var(--mute) / <alpha-value>)",
     brand: "rgb(var(--brand) / <alpha-value>)",
-  }, fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] } } },
+  }, fontFamily: { sans: ["var(--font-text)", "system-ui", "sans-serif"], display: ["var(--font-display)", "var(--font-text)", "sans-serif"] } } },
   plugins: [],
 } satisfies Config;

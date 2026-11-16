@@ -111,7 +111,7 @@ function DetailsForm({ p, canAct }: { p: Payment; canAct: boolean }) {
   useEffect(() => { if (canAct && !auto.current) { auto.current = true; read(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="card p-4 mb-4 border-amber-500/50">
+    <div className="card p-4 mb-4 border-orange-500/50">
       <div className="text-xs font-semibold uppercase tracking-wide text-mute mb-1">Screenshot received from chat</div>
       <p className="text-xs text-mute mb-3">The details are read from the screenshot automatically when possible. Confirm them against the image; the panel then checks them against your merchant records. A reading is never proof.</p>
       {canAct ? (

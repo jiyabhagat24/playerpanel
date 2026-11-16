@@ -10,12 +10,16 @@
     "serve": "next build && next start -p 3100"
   },
   "dependencies": {
+    "@formkit/auto-animate": "^0.10.2",
     "@supabase/supabase-js": "^2.45.0",
+    "cmdk": "^1.1.1",
     "lucide-react": "^0.460.0",
+    "motion": "^14.14.0",
     "next": "14.2.18",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "recharts": "^2.13.0"
+    "recharts": "^2.13.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@types/node": "^20",

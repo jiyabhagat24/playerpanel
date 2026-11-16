@@ -1,7 +1,11 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, User } from "lucide-react";
+import { motion } from "motion/react";
 import { useStore } from "@/lib/store";
+import DayClock from "./DayClock";
+
+const CLUB = "M50 8a18 18 0 0 1 16.5 25.2A18 18 0 1 1 56 63q1 14 8 29H36q7-15 8-29A18 18 0 1 1 33.5 33.2 18 18 0 0 1 50 8z";
 
 export default function Login({ block }: { block?: "team-account" | "player-account" }) {
   const { auth, signInWithGoogle, requestAccess, signOut, rejectReason, refresh } = useStore();
@@ -20,60 +24,77 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
     setBusy(false);
   };
 
+  // Split screen: felt-green brand side (desktop only) + the sign-in column.
   const wrap = (children: ReactNode) => (
-    <div className="min-h-screen grid place-items-center p-4 bg-[#101b21] text-[#e2e4f1]">
-      <div className="w-full max-w-[504px]">
-        <div className="rounded-[36px] bg-[#0b1419] h-40 grid place-items-center mb-8">
-          <img src="/logo.svg" alt="7deuce" className="h-24 w-auto" />
+    <div className="dark min-h-screen bg-bg text-ink font-sans lg:grid lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden border-r border-line p-12 xl:p-16"
+        style={{ backgroundColor: "rgb(var(--felt))", backgroundImage: "radial-gradient(900px 600px at 20% 0%, rgb(var(--felt-hi) / .9), transparent 65%), radial-gradient(600px 400px at 100% 100%, rgb(var(--brand) / .08), transparent 70%)" }}>
+        <svg viewBox="0 0 100 100" aria-hidden className="pointer-events-none absolute -right-24 -bottom-28 h-[560px] w-[560px] text-ink/[.035]"><path d={CLUB} fill="currentColor" /></svg>
+        <img src="/logo.svg" alt="7deuce" width={240} height={60} className="relative h-14 w-auto self-start" />
+        <div className="relative max-w-md">
+          <h2 className="font-display text-[44px] xl:text-[52px] leading-[1.02] font-semibold tracking-[-0.03em]">Every chip,<br />accounted for.</h2>
+          <p className="mt-5 text-[15px] text-mute max-w-[42ch]">Payments, cashouts, credits and the weekly settlement for the 7deuce club, in one place.</p>
         </div>
-        {children}
-      </div>
+        <div className="relative w-full max-w-[300px]"><DayClock /></div>
+      </aside>
+      <main className="min-h-screen grid place-items-center px-5 py-10 sm:px-8"
+        style={{ backgroundImage: "radial-gradient(520px 320px at 50% 0%, rgb(var(--brand) / .07), transparent 70%)" }}>
+        <div className="rise w-full max-w-[400px]">
+          <img src="/logo.svg" alt="7deuce" width={200} height={50} className="lg:hidden h-12 w-auto mx-auto mb-10" />
+          {children}
+          <p className="mt-10 text-center text-xs text-mute"><a className="hover:text-ink underline-offset-4 hover:underline" href="/privacy.html">Privacy</a><span className="mx-2" aria-hidden>·</span><a className="hover:text-ink underline-offset-4 hover:underline" href="/terms.html">Terms</a></p>
+        </div>
+      </main>
     </div>
   );
-  const card = "rounded-2xl border border-white/10 bg-[#16242c] p-7 grid gap-4";
-  const inp = "w-full h-12 rounded-xl bg-[#1c2f3a] border border-white/10 px-4 text-sm outline-none focus:border-[#7ea6c9]";
-  const lbl = "block text-xs font-semibold text-[#e2e4f1] mb-1.5";
-  const gold = "h-12 rounded-xl font-semibold text-white bg-gradient-to-r from-[#3d6a8f] to-[#29475f] disabled:opacity-60";
+  const head = (title: string, text: ReactNode) => (<div className="mb-7"><h1 className="font-display text-[30px] leading-[1.1] font-semibold tracking-[-0.02em]">{title}</h1><p className="mt-2 text-mute">{text}</p></div>);
+  const primary = "btn btn-primary !h-12 !rounded-xl !text-[14px]";
+  const secondary = "btn !h-12 !rounded-xl !px-5 !text-[14px]";
+  const inp = "input !h-11 !rounded-xl";
+  const Err = () => (err ? <p role="alert" className="text-red-400 text-[13px]">{err}</p> : null);
 
-  if (block) return wrap(<div className={card}>
-    <h1 className="text-lg font-semibold mb-1 text-white">{block === "team-account" ? "Team accounts can't sign in as a player" : "Players can't sign in as team"}</h1>
-    <p className="text-[#b9a4ad] mb-4 text-xs">{block === "team-account" ? "This is a 7deuce team account. Sign out, choose \"7deuce team\" in the dropdown, and sign in again." : "This is a player account. Sign out, choose \"Players\" in the dropdown, and sign in again."}</p>
-    <button className={gold} onClick={signOut}>Sign out</button></div>);
+  if (block) return wrap(<>
+    {head(block === "team-account" ? "This is a team account" : "This is a player account",
+      block === "team-account" ? "Team accounts can't sign in as a player. Sign out, choose \"7deuce team\", and sign in again." : "Players can't sign in as team. Sign out, choose \"Player\", and sign in again.")}
+    <button className={primary + " w-full"} onClick={signOut}>Sign out</button></>);
   // Team sign-in is for staff only: anyone else who got this far is not a team member.
-  if (who === "team" && (auth === "noadmin" || auth === "pending" || auth === "rejected")) return wrap(<div className={card}>
-    <h1 className="text-lg font-semibold mb-1 text-white">Team members only</h1>
-    <p className="text-[#b9a4ad] mb-4 text-xs">This account isn&apos;t a 7deuce team member. If you are a player, sign out and choose <b>Players</b> in the dropdown.</p>
-    <div className="flex gap-2"><button className={gold + " flex-1"} onClick={() => { pick("player"); }}>I&apos;m a player</button><button className="h-12 rounded-xl px-5 border border-white/10 text-sm" onClick={signOut}>Sign out</button></div></div>);
-  if (auth === "pending") return wrap(<div className={card}>
-    <h1 className="text-lg font-semibold mb-1 text-white">Request received</h1>
-    <p className="text-[#b9a4ad] mb-4">Your account is waiting for approval by our team. You can sign in to your account once it is approved.</p>
-    <div className="flex gap-2"><button className={gold + " px-5"} onClick={() => refresh()}>Check again</button><button className="h-12 rounded-xl px-5 border border-white/10 text-sm" onClick={signOut}>Sign out</button></div></div>);
-  if (auth === "rejected") return wrap(<div className={card}>
-    <h1 className="text-lg font-semibold mb-1 text-white">Request not approved</h1>
-    <p className="text-[#b9a4ad] mb-4">{rejectReason ? `Reason: ${rejectReason}` : "Please contact us for details."}</p>
-    <button className="h-12 rounded-xl px-5 border border-white/10 text-sm" onClick={signOut}>Sign out</button></div>);
-  if (auth === "noadmin") return wrap(<div className={card}>
-    <h1 className="text-lg font-semibold mb-1 text-white">Request access</h1>
-    <p className="text-[#b9a4ad] mb-4 text-xs">This Google account isn&apos;t linked yet. Tell us who you are and our team will approve it.</p>
-    <form className="grid gap-3" onSubmit={request}>
-      <label><span className={lbl}>Full name</span><input className={inp} value={f.name} onChange={set("name")} required maxLength={80} /></label>
-      <label><span className={lbl}>Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={40} /></label>
-      <label><span className={lbl}>Phone (optional)</span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} /></label>
-      <label><span className={lbl}>ClubGG ID (optional)</span><input className={inp} value={f.clubgg} onChange={set("clubgg")} maxLength={40} /></label>
-      {err && <p role="alert" className="text-red-600 dark:text-red-400 text-xs">{err}</p>}
-      <div className="flex gap-2"><button className={gold + " flex-1"} disabled={busy}>{busy ? "Please wait…" : "Request account"}</button><button type="button" className="h-12 rounded-xl px-5 border border-white/10 text-sm" onClick={signOut}>Sign out</button></div>
-    </form></div>);
+  if (who === "team" && (auth === "noadmin" || auth === "pending" || auth === "rejected")) return wrap(<>
+    {head("Team members only", <>This account isn&apos;t on the 7deuce team. If you are a player, switch to <b className="text-ink">Player</b>.</>)}
+    <div className="flex gap-2"><button className={primary + " flex-1"} onClick={() => pick("player")}>I&apos;m a player</button><button className={secondary} onClick={signOut}>Sign out</button></div></>);
+  if (auth === "pending") return wrap(<>
+    {head("Request received", "Your account is waiting for approval by our team. You can sign in once it is approved.")}
+    <div className="flex gap-2"><button className={primary + " flex-1"} onClick={() => refresh()}>Check again</button><button className={secondary} onClick={signOut}>Sign out</button></div></>);
+  if (auth === "rejected") return wrap(<>
+    {head("Request not approved", rejectReason ? `Reason: ${rejectReason}` : "Please contact us for details.")}
+    <button className={secondary + " w-full"} onClick={signOut}>Sign out</button></>);
+  if (auth === "noadmin") return wrap(<>
+    {head("Request access", "This Google account isn't linked yet. Tell us who you are and our team will approve it.")}
+    <form className="grid gap-4" onSubmit={request}>
+      <label><span className="label">Full name</span><input className={inp} value={f.name} onChange={set("name")} required maxLength={80} autoComplete="name" /></label>
+      <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={40} placeholder="@yourhandle" /></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label><span className="label">Phone <span className="opacity-70">(optional)</span></span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
+        <label><span className="label">ClubGG ID <span className="opacity-70">(optional)</span></span><input className={inp} value={f.clubgg} onChange={set("clubgg")} maxLength={40} /></label>
+      </div>
+      <Err />
+      <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>
+    </form></>);
 
+  const doors = [{ v: "team" as const, name: "7deuce team", icon: ShieldCheck }, { v: "player" as const, name: "Player", icon: User }];
   return wrap(<>
-    <span className="block text-[11px] font-bold tracking-widest text-[#9a8a96] mb-2">I AM</span>
-    <select className={inp + " font-semibold mb-4"} value={who} onChange={(e) => pick(e.target.value as "team" | "player")}>
-      <option value="team">7deuce team</option><option value="player">Players</option></select>
-    <div className={card}>
-      <div className="flex items-center gap-2 text-sm font-semibold text-[#e2e4f1]"><ShieldCheck size={16} className="text-[#7ea6c9]" />{who === "team" ? "7deuce team" : "Players"}</div>
-      <button className="h-[50px] w-full rounded-xl bg-white text-neutral-900 font-semibold flex items-center justify-center gap-3 disabled:opacity-60" onClick={google} disabled={busy}>
-        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" /><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
-        Sign in with Google</button>
-      {err && <p role="alert" className="text-red-400 text-xs">{err}</p>}
-      <p className="text-xs text-[#b9a4ad]">{who === "team" ? "Use your @7deuce.in Google account." : "New here? Sign in with Google and request an account. Our team will approve it."}</p>
-    </div></>);
+    {head("Sign in", "Choose who you are, then continue with Google.")}
+    <div role="radiogroup" aria-label="I am" className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-panel2 border border-line mb-5">
+      {doors.map((d) => { const on = who === d.v; const I = d.icon; return (
+        <button key={d.v} type="button" role="radio" aria-checked={on} onClick={() => pick(d.v)}
+          className={`relative h-11 rounded-[10px] flex items-center justify-center gap-2 text-[14px] font-semibold transition-colors ${on ? "text-ink" : "text-mute hover:text-ink"}`}>
+          {on && <motion.span layoutId="door" className="absolute inset-0 rounded-[10px] bg-panel ring-1 ring-line" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+          <I size={16} className={`relative ${on ? "text-brand" : ""}`} aria-hidden /><span className="relative">{d.name}</span>
+        </button>); })}
+    </div>
+    <button className="h-12 w-full rounded-xl bg-[#fdfcf8] text-[#0e2119] font-semibold flex items-center justify-center gap-3 hover:bg-white active:scale-[.98] transition disabled:opacity-60" onClick={google} disabled={busy}>
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" /><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
+      {busy ? "Opening Google…" : "Continue with Google"}</button>
+    <div className="mt-3"><Err /></div>
+    <p className="mt-4 text-[13px] text-mute">{who === "team" ? "Use your @7deuce.in Google account." : "New here? Continue with Google and request an account. Our team will approve it."}</p>
+  </>);
 }

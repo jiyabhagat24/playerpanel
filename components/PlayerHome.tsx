@@ -45,7 +45,7 @@ export default function PlayerHome() {
           <Stat label="Credits taken" value={inr(credits)} hint="Advances you took" />
           <Stat label="Total paid out to you" value={inr(settled)} hint="Rakeback we have paid you" />
           <Stat label="You owe us" value={inr(youOwe)} tone={youOwe > 0 ? "text-red-600 dark:text-red-400" : ""} hint="Money you still owe us" />
-          {weOwe > 0 && <Stat label="We owe you" value={inr(weOwe)} tone="text-amber-600 dark:text-amber-300" hint="Money we still owe you" />}
+          {weOwe > 0 && <Stat label="We owe you" value={inr(weOwe)} tone="text-orange-600 dark:text-orange-300" hint="Money we still owe you" />}
           <Stat label="Freebies & bonuses" value={inr(bonusTotal)} hint="Total bonuses you got" />
         </div>
         <div className="space-y-4">

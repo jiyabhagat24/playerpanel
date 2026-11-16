@@ -96,8 +96,8 @@ export function DayClose() {
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
             <Stat label="Collection" value={inr(collection)} hint="Money players added that day" />
             <Stat label="Cashout paid" value={inr(paidOut)} hint="Money we paid out that day" />
-            <Stat label="Pending cashouts" value={inr(pendingTotal)} tone={pendingTotal > 0 ? "text-amber-600 dark:text-amber-300" : ""} hint={holdTotal ? `At day end, incl. ${inr(holdTotal)} on hold` : "Still to pay at day end"} />
-            <Stat label="Credit pending" value={inr(creditPending)} tone={creditPending > 0 ? "text-amber-600 dark:text-amber-300" : ""} hint={`Of ${inr(creditAll)} given till day end`} />
+            <Stat label="Pending cashouts" value={inr(pendingTotal)} tone={pendingTotal > 0 ? "text-orange-600 dark:text-orange-300" : ""} hint={holdTotal ? `At day end, incl. ${inr(holdTotal)} on hold` : "Still to pay at day end"} />
+            <Stat label="Credit pending" value={inr(creditPending)} tone={creditPending > 0 ? "text-orange-600 dark:text-orange-300" : ""} hint={`Of ${inr(creditAll)} given till day end`} />
             <Stat label="Freebies & bonuses" value={inr(givenTotal)} hint={split} />
           </div>
         </div>

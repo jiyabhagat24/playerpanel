@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { Card, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { PlayerDrawer } from "@/components/PlayerDrawer";
@@ -16,7 +16,14 @@ export default function Players() {
   const { err, run, setErr } = useAct();
   const [q, setQ] = useState(""); const [status, setStatus] = useState("all"); const [pct, setPct] = useState("all");
   const [flag, setFlag] = useState("all");
-  const [open, setOpen] = useState<string | null>(null); const [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  // Opened from the Ctrl+K palette: /players?open=<id>, or an event when already on this page.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("open"); if (id) setOpen(id);
+    const h = (e: Event) => setOpen((e as CustomEvent<string>).detail);
+    window.addEventListener("open-player", h); return () => window.removeEventListener("open-player", h);
+  }, []);
+  const [adding, setAdding] = useState(false);
   const wk = currentWeek();
 
   const rows = useMemo(() => db.players.filter((p) => !p.deletedAt).map((p) => {

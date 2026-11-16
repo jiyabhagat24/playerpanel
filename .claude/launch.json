@@ -1,1 +1,4 @@
-{ "version": "0.0.1", "configurations": [ { "name": "ops-panel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:plain"], "port": 3100 } ] }
+{ "version": "0.0.1", "configurations": [
+  { "name": "ops-panel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:plain"], "port": 3100 },
+  { "name": "ops-demo", "runtimeExecutable": "node", "runtimeArgs": ["-e", "process.env.NEXT_PUBLIC_SUPABASE_URL='';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='';require('child_process').spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev','-p','3101'],{stdio:'inherit',env:process.env}).on('exit',c=>process.exit(c))"], "port": 3101 }
+] }

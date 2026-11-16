@@ -77,7 +77,7 @@ export function OwedBack({ owed }: { owed: OwedApi }) {
         <Table head={["Player", "Total shortfall", "Repaid / deducted", "Owed now", "Refund due to player", ""]} empty={owed.loaded ? "Nobody owes us anything right now." : "Loading…"}
           rows={rows.map((r) => [<span key="n" className="font-medium">{name(r.id)}</span>, inr(owed.shortfallOf(r.id)), inr(owed.clearedOf(r.id)),
             r.now > 0 ? <strong key="o" className="text-red-600 dark:text-red-400">{inr(r.now)}</strong> : "—",
-            r.refund > 0 ? <strong key="f" className="text-amber-600 dark:text-amber-300">{inr(r.refund)}</strong> : "—",
+            r.refund > 0 ? <strong key="f" className="text-orange-600 dark:text-orange-300">{inr(r.refund)}</strong> : "—",
             <span key="a" className="flex gap-1 flex-wrap">
               {staff && r.now > 0 && <button className="btn btn-primary" onClick={() => { setErr(""); setRec({ pid: r.id, kind: "repayment" }); }}>Record repayment</button>}
               {staff && r.refund > 0 && <button className="btn btn-primary" onClick={() => { setErr(""); setRec({ pid: r.id, kind: "refund" }); }}>Record refund paid</button>}
