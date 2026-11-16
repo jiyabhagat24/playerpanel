@@ -65,18 +65,18 @@ export default function Shell({ children }: { children: ReactNode }) {
   if (live && ready && me.role === "player") return <PlayerHome />;
   return (
     <div className="min-h-screen lg:flex">
-      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-60 shrink-0 bg-panel border-r border-line flex flex-col transition-transform ${open ? "" : "-translate-x-full lg:translate-x-0"}`}>
+      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-64 shrink-0 bg-panel border-r border-line flex flex-col transition-transform ${open ? "" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex items-center gap-2.5 px-4 h-14 border-b border-line">
-          <span className="grid place-items-center h-8 w-8 rounded-lg bg-brand text-white"><Hexagon size={16} /></span>
+          <span className="grid place-items-center h-9 w-9 rounded-xl bg-gradient-to-br from-brand to-brand/70 text-[rgb(var(--brand-ink))] shadow-[0_8px_18px_-8px_rgb(var(--brand)/.9)]"><Hexagon size={17} /></span>
           <div className="leading-tight"><div className="font-semibold">7deuceOps</div><div className="text-[10px] tracking-widest text-mute">OPERATIONS PANEL</div></div>
           <button className="btn !px-2 ml-auto" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
         </div>
-        <nav className="flex-1 overflow-y-auto p-2.5 space-y-0.5">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
           {NAV.map((n) => {
             const active = n === current; const Icon = n.icon;
             return (
               <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium ${active ? "bg-brand/10 text-brand" : "text-mute hover:bg-panel2 hover:text-ink"}`}>
+                className={`relative flex items-center gap-3 h-10 px-3 rounded-xl text-[13.5px] font-medium transition-colors ${active ? "bg-brand/[.12] text-brand font-semibold before:absolute before:left-0 before:top-2.5 before:bottom-2.5 before:w-[3px] before:rounded-full before:bg-brand" : "text-mute hover:bg-panel2 hover:text-ink"}`}>
                 <Icon size={16} /><span className="flex-1 truncate">{n.name}</span>
                 {(n.badge === "queue" ? queue : n.badge === "chat" ? chatWaiting : 0) > 0 && <span className="text-[11px] rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 px-1.5">{n.badge === "queue" ? queue : chatWaiting}</span>}
               </Link>

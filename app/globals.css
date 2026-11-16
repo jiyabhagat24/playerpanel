@@ -1,13 +1,13 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 :root{--bg:244 247 249;--panel:255 255 255;--panel2:237 241 244;--line:223 229 234;--ink:16 22 28;--mute:98 110 122;--brand:0 140 108;--brand-ink:255 255 255}
 .dark{--bg:12 15 18;--panel:18 22 26;--panel2:24 29 34;--line:38 45 52;--ink:232 237 242;--mute:139 150 161;--brand:0 209 160;--brand-ink:4 28 24}
-body{@apply bg-bg text-ink font-sans antialiased text-[13.5px]}
-.card{@apply bg-panel border border-line rounded-xl}
-.btn{@apply inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-panel text-ink text-[13px] font-medium hover:bg-panel2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors}
-.btn-primary{@apply bg-brand border-brand text-[rgb(var(--brand-ink))] hover:opacity-90 hover:bg-brand}
+body{@apply bg-bg text-ink font-sans antialiased text-[14px]; background-image: radial-gradient(900px 420px at 88% -12%, rgb(var(--brand) / .10), transparent 65%); background-attachment: fixed}
+.card{@apply bg-panel border border-line rounded-2xl shadow-[0_1px_2px_rgba(16,22,28,.05)] dark:shadow-none}
+.btn{@apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl border border-line bg-panel text-ink text-[13.5px] font-medium hover:bg-panel2 hover:border-mute/40 active:scale-[.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 transition}
+.btn-primary{@apply bg-brand border-brand text-[rgb(var(--brand-ink))] shadow-[0_8px_20px_-10px_rgb(var(--brand)/.9)] hover:brightness-110 hover:bg-brand hover:border-brand}
 .btn-danger{@apply text-red-600 dark:text-red-400}
-.input{@apply h-8 w-full rounded-lg border border-line bg-panel px-2.5 text-[13px] outline-none focus:ring-2 focus:ring-brand/40}
+.input{@apply h-9 w-full rounded-xl border border-line bg-panel px-3 text-[13.5px] outline-none placeholder:text-mute/70 focus:border-brand focus:ring-4 focus:ring-brand/15 transition}
 textarea.input{@apply h-auto py-2}
-.th{@apply text-left text-[11px] font-semibold uppercase tracking-wide text-mute px-3 py-2 bg-panel2 whitespace-nowrap}
-.td{@apply px-3 py-2.5 border-t border-line align-middle}
-.label{@apply text-[11.5px] font-medium text-mute mb-1 block}
+.th{@apply text-left text-[11px] font-semibold uppercase tracking-wider text-mute px-4 py-3 whitespace-nowrap}
+.td{@apply px-4 py-3 border-t border-line align-middle}
+.label{@apply text-[12px] font-medium text-mute mb-1.5 block}

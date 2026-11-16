@@ -18,26 +18,27 @@ const STATUS_TONE: Record<string, string> = {
   resolved: "green", disabled: "gray", rejected_: "red",
 };
 export const Badge = ({ tone, children }: { tone?: string; children: ReactNode }) => (
-  <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap ${TONES[tone ?? "gray"]}`}>{children}</span>
+  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium whitespace-nowrap ${TONES[tone ?? "gray"]}`}><span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />{children}</span>
 );
 export const Status = ({ s }: { s: string }) => <Badge tone={STATUS_TONE[s] ?? "gray"}>{label(s)}</Badge>;
 
 export const PageHeader = ({ title, desc, actions }: { title: string; desc?: string; actions?: ReactNode }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
-    <div><h1 className="text-xl font-semibold tracking-tight">{title}</h1>{desc && <p className="text-mute mt-0.5">{desc}</p>}</div>
+  <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+    <div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1>{desc && <p className="text-mute mt-0.5">{desc}</p>}</div>
     <div className="flex gap-2 flex-wrap">{actions}</div>
   </div>
 );
 export const Card = ({ title, sub, actions, children, pad = true }: { title?: string; sub?: string; actions?: ReactNode; children: ReactNode; pad?: boolean }) => (
   <section className="card">
-    {title && <div className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2"><div><h2 className="font-semibold">{title}</h2>{sub && <p className="text-mute text-xs">{sub}</p>}</div>{actions}</div>}
-    <div className={pad ? "p-4 pt-2" : ""}>{children}</div>
+    {title && <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2"><div><h2 className="font-semibold text-[15px] tracking-tight">{title}</h2>{sub && <p className="text-mute text-xs">{sub}</p>}</div>{actions}</div>}
+    <div className={pad ? "p-5 pt-2" : ""}>{children}</div>
   </section>
 );
 export const Stat = ({ label: l, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: string }) => (
-  <div className="card p-4">
-    <div className="text-mute text-xs font-medium">{l}</div>
-    <div className={`text-2xl font-semibold mt-1 tabular-nums ${tone ?? ""}`}>{value}</div>
+  <div className="card p-5 relative overflow-hidden">
+    <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand/70 to-transparent" />
+    <div className="text-mute text-[12.5px] font-medium">{l}</div>
+    <div className={`text-[26px] leading-8 font-semibold mt-1.5 tracking-tight tabular-nums ${tone ?? ""}`}>{value}</div>
     {hint && <div className="text-mute text-xs mt-1">{hint}</div>}
   </div>
 );
@@ -49,7 +50,7 @@ export function Table({ head, rows, empty = "No records." }: { head: string[]; r
     <div className="overflow-x-auto">
       <table className="w-full">
         <thead><tr>{head.map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="hover:bg-panel2/60">{r.map((c, j) => <td key={j} className="td">{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r, i) => <tr key={i} className="hover:bg-panel2/70 transition-colors">{r.map((c, j) => <td key={j} className="td">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
