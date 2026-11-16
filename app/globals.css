@@ -1,25 +1,52 @@
 @tailwind base; @tailwind components; @tailwind utilities;
-/* Tokens: see DESIGN.md. Card-room scheme: felt-tinted neutrals, ivory ink, one brass accent (OKLCH-built, contrast measured). */
-:root{--bg:245 243 234;--panel:253 252 248;--panel2:238 235 225;--line:217 218 206;--ink:14 33 25;--mute:81 98 90;--brand:134 88 18;--brand-ink:253 252 248;--ease:cubic-bezier(.23,1,.32,1);--shadow:0 0 0 1px rgb(14 33 25/.04),0 1px 2px -1px rgb(14 33 25/.08),0 4px 12px -4px rgb(14 33 25/.07)}
-.dark{--bg:6 17 13;--panel:13 26 21;--panel2:21 36 30;--line:35 51 45;--ink:241 239 230;--mute:163 179 166;--brand:228 182 92;--brand-ink:6 17 13;--shadow:none;--felt:9 30 22;--felt-hi:20 58 42}
-body{@apply bg-bg text-ink font-sans antialiased text-[14px] leading-relaxed; font-feature-settings:"cv11","ss01"}
+/* Tokens: see DESIGN.md. Card-room scheme: felt-tinted neutrals, ivory ink, one brass accent (OKLCH-built, contrast measured).
+   Liquid-glass layer: translucent surfaces + blur/saturate over a soft coloured backdrop, bright rim highlights. */
+:root{--bg:245 243 234;--panel:253 252 248;--panel2:238 235 225;--line:217 218 206;--ink:14 33 25;--mute:81 98 90;--brand:134 88 18;--brand-ink:253 252 248;--ease:cubic-bezier(.23,1,.32,1);
+  --glass:253 252 248;--glass-a:.58;--glass-strong-a:.78;--rim:255 255 255;--rim-a:.75;--hi-a:.95;
+  --glass-shadow:0 1px 2px rgb(14 33 25/.06),0 10px 32px -10px rgb(14 33 25/.20);
+  --blob1:150 214 182;--blob2:244 208 140;--blob3:168 210 222;--blob4:240 196 188;--blob-a:.75;
+  --shadow:var(--glass-shadow)}
+.dark{--bg:6 17 13;--panel:13 26 21;--panel2:21 36 30;--line:35 51 45;--ink:241 239 230;--mute:163 179 166;--brand:228 182 92;--brand-ink:6 17 13;--felt:9 30 22;--felt-hi:20 58 42;
+  --glass:16 32 25;--glass-a:.52;--glass-strong-a:.72;--rim:255 255 255;--rim-a:.10;--hi-a:.16;
+  --glass-shadow:0 18px 48px -16px rgb(0 0 0/.65);
+  --blob1:24 96 66;--blob2:150 104 34;--blob3:16 84 96;--blob4:110 26 36;--blob-a:.55;
+  --shadow:none}
+/* The backdrop glass needs: soft blobs of felt, brass, teal and a hint of the logo's red. */
+body{@apply bg-bg text-ink font-sans antialiased text-[14px] leading-relaxed; font-feature-settings:"cv11","ss01";
+  background-image:radial-gradient(42vw 42vw at 6% 8%,rgb(var(--blob1)/var(--blob-a)),transparent 62%),radial-gradient(34vw 34vw at 96% 4%,rgb(var(--blob2)/var(--blob-a)),transparent 60%),radial-gradient(46vw 46vw at 78% 100%,rgb(var(--blob3)/var(--blob-a)),transparent 62%),radial-gradient(30vw 30vw at 28% 92%,rgb(var(--blob4)/calc(var(--blob-a)*.7)),transparent 60%);
+  background-attachment:fixed}
 h1,h2,h3{text-wrap:balance}
 p{text-wrap:pretty}
 :focus-visible{outline:2px solid rgb(var(--brand));outline-offset:2px}
-*{scrollbar-width:thin;scrollbar-color:rgb(var(--line)) transparent}
+*{scrollbar-width:thin;scrollbar-color:rgb(var(--mute)/.35) transparent}
 ::selection{background:rgb(var(--brand)/.25)}
-.card{@apply bg-panel border border-line rounded-2xl; box-shadow:var(--shadow)}
-.btn{@apply inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-[10px] border border-line bg-panel text-ink text-[13.5px] font-medium hover:bg-panel2 hover:border-mute/40 active:scale-[.97] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 select-none; transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .12s var(--ease)}
-.btn-primary{@apply bg-brand border-brand text-[rgb(var(--brand-ink))] font-semibold hover:bg-brand/90 hover:border-brand/90}
+
+.glass-backdrop{background-color:rgb(var(--bg));background-image:radial-gradient(42vw 42vw at 6% 8%,rgb(var(--blob1)/var(--blob-a)),transparent 62%),radial-gradient(34vw 34vw at 96% 4%,rgb(var(--blob2)/var(--blob-a)),transparent 60%),radial-gradient(46vw 46vw at 78% 100%,rgb(var(--blob3)/var(--blob-a)),transparent 62%),radial-gradient(30vw 30vw at 28% 92%,rgb(var(--blob4)/calc(var(--blob-a)*.7)),transparent 60%);}
+/* Glass materials. Regular for cards, strong for sidebars/dialogs, chip for small controls. */
+.glass,.card{background:rgb(var(--glass)/var(--glass-a));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgb(var(--rim)/var(--rim-a));box-shadow:inset 0 1px 0 rgb(var(--rim)/var(--hi-a)),inset 0 -1px 0 rgb(var(--rim)/calc(var(--hi-a)*.25)),var(--glass-shadow)}
+.glass-strong{background:rgb(var(--glass)/var(--glass-strong-a));-webkit-backdrop-filter:blur(40px) saturate(190%);backdrop-filter:blur(40px) saturate(190%);border:1px solid rgb(var(--rim)/var(--rim-a));box-shadow:inset 0 1px 0 rgb(var(--rim)/var(--hi-a)),var(--glass-shadow)}
+.glass-chip{background:rgb(var(--rim)/calc(var(--hi-a)*.45));-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgb(var(--rim)/var(--rim-a));box-shadow:inset 0 1px 0 rgb(var(--rim)/var(--hi-a)),0 1px 3px rgb(0 0 0/.08)}
+.card{@apply rounded-[24px]}
+
+/* Capsule buttons, Apple style. */
+.btn{@apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full text-ink text-[13.5px] font-medium active:scale-[.96] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 select-none;
+  background:rgb(var(--rim)/calc(var(--hi-a)*.45));-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%);border:1px solid rgb(var(--rim)/var(--rim-a));box-shadow:inset 0 1px 0 rgb(var(--rim)/var(--hi-a)),0 1px 2px rgb(0 0 0/.06);
+  transition:background-color .18s var(--ease),box-shadow .18s var(--ease),transform .12s var(--ease)}
+.btn:hover:not(:disabled){background:rgb(var(--rim)/calc(var(--hi-a)*.8))}
+.btn-primary{@apply font-semibold text-[rgb(var(--brand-ink))];background:linear-gradient(180deg,rgb(var(--brand)/.92),rgb(var(--brand)));border-color:rgb(var(--brand));box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 6px 18px -6px rgb(var(--brand)/.7)}
+.btn-primary:hover:not(:disabled){background:linear-gradient(180deg,rgb(var(--brand)/.85),rgb(var(--brand)/.95))}
 .btn-danger{@apply text-red-600 dark:text-red-400}
-.input{@apply h-9 w-full rounded-[10px] border border-line bg-panel2 px-3 text-[13.5px] outline-none placeholder:text-mute/70 focus:border-brand focus:bg-panel focus:ring-4 focus:ring-brand/15; transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
+.input{@apply h-9 w-full rounded-xl px-3 text-[13.5px] outline-none placeholder:text-mute/70 focus:ring-4 focus:ring-brand/20;
+  background:rgb(var(--panel2)/.6);border:1px solid rgb(var(--line)/.8);box-shadow:inset 0 1px 2px rgb(0 0 0/.06);
+  transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
+.input:focus{border-color:rgb(var(--brand));background:rgb(var(--panel)/.85)}
 textarea.input{@apply h-auto py-2}
-.th{@apply sticky top-0 bg-panel text-left text-[11px] font-semibold uppercase tracking-[.08em] text-mute px-4 py-3 whitespace-nowrap border-b border-line}
-.td{@apply px-4 py-3 border-t border-line/70 align-middle tabular-nums whitespace-nowrap}
+.th{@apply sticky top-0 z-[1] text-left text-[11px] font-semibold uppercase tracking-[.08em] text-mute px-4 py-3 whitespace-nowrap border-b border-line/70;background:rgb(var(--glass)/.7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.td{@apply px-4 py-3 border-t border-line/50 align-middle tabular-nums whitespace-nowrap}
 tbody tr:first-child .td{border-top:0}
 .label{@apply text-[12px] font-medium text-mute mb-1.5 block}
 .eyebrow{@apply text-[11px] font-semibold uppercase tracking-[.12em] text-mute}
-.skeleton{@apply rounded-lg bg-panel2; animation:pulse 1.4s ease-in-out infinite}
+.skeleton{@apply rounded-xl;background:rgb(var(--rim)/calc(var(--hi-a)*.4));animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
 @keyframes rise{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -27,3 +54,6 @@ tbody tr:first-child .td{border-top:0}
 .fade{animation:fade .18s var(--ease) both}
 main > *{animation:rise .26s var(--ease) both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Reduced transparency (or no blur support): solid surfaces, same layout. */
+@media (prefers-reduced-transparency:reduce){.glass,.card,.glass-strong,.glass-chip,.btn:not(.btn-primary),.th{background:rgb(var(--panel));-webkit-backdrop-filter:none;backdrop-filter:none}body,.glass-backdrop{background-image:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.card,.glass-strong,.th{background:rgb(var(--panel))}}

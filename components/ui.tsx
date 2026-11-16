@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Inbox, X } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
+import { createPortal } from "react-dom";
 import { label } from "@/lib/format";
 import { useStore } from "@/lib/store";
 
@@ -53,7 +54,7 @@ export function Table({ head, rows, empty = "No records." }: { head: string[]; r
     <div className="overflow-auto max-h-[70vh] -mx-px">
       <table className="w-full">
         <thead><tr>{head.map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
-        <tbody ref={body}>{rows.map((r, i) => <tr key={i} className="hover:bg-panel2/60 transition-colors">{r.map((c, j) => <td key={j} className="td">{c}</td>)}</tr>)}</tbody>
+        <tbody ref={body}>{rows.map((r, i) => <tr key={i} className="hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.35))] transition-colors">{r.map((c, j) => <td key={j} className="td">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -64,14 +65,15 @@ export function Overlay({ title, onClose, children, wide, side }: { title: strin
     const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, [onClose]);
-  return (
-    <div className={`fade fixed inset-0 z-50 flex ${side ? "justify-end" : "items-center justify-center p-4"} bg-[rgb(10_16_20/.55)] backdrop-blur-[2px]`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={`rise bg-panel border border-line shadow-[0_24px_64px_-12px_rgb(10_16_20/.45)] flex flex-col ${side ? "h-full w-full max-w-[640px]" : `rounded-[20px] max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"}`}`}>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line"><h2 className="font-display font-semibold text-[17px] tracking-[-0.01em]">{title}</h2><button aria-label="Close" className="btn !px-2" onClick={onClose} autoFocus><X size={14} /></button></div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+  if (typeof document === "undefined") return null;
+  // Portal to <body>: glass surfaces (backdrop-filter) would otherwise trap this fixed layer inside the card that opened it.
+  return createPortal(
+    <div className={`fade fixed inset-0 z-50 flex ${side ? "justify-end p-0 sm:p-3" : "items-center justify-center p-4"} bg-[rgb(6_17_13/.35)] backdrop-blur-[6px]`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`rise glass-strong flex flex-col overflow-hidden ${side ? "h-full w-full max-w-[640px] sm:rounded-[28px]" : `rounded-[28px] max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"}`}`}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line/60"><h2 className="font-display font-semibold text-[17px] tracking-[-0.01em]">{title}</h2><button aria-label="Close" className="btn !w-9 !px-0" onClick={onClose} autoFocus><X size={14} /></button></div>
+        <div className="p-6 overflow-y-auto">{children}</div>
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
 
 export const Field = ({ label: l, children, span }: { label: string; children: ReactNode; span?: boolean }) => (

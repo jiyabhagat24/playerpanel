@@ -105,7 +105,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   return (
     <div className="flex flex-col h-full min-h-[420px]">
       {pinned.length > 0 && (
-        <div className="mb-2 rounded-lg border border-line bg-panel p-2 space-y-1" aria-label="Pinned messages">
+        <div className="mb-2 glass-chip rounded-2xl p-2 space-y-1" aria-label="Pinned messages">
           {pinned.map((m) => (
             <div key={m.id} className="flex items-center gap-2 text-[12.5px]"><Pin size={12} className="text-brand shrink-0" />
               <span className="truncate flex-1" title={preview(m)}><span className="text-mute">{m.sender_name}: </span>{preview(m)}</span>
@@ -113,20 +113,20 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
           ))}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto space-y-2 p-3 bg-panel2/50 rounded-lg" style={{ maxHeight: 420 }}>
+      <div className="flex-1 overflow-y-auto space-y-2 p-3 bg-[rgb(var(--panel2)/.35)] rounded-2xl" style={{ maxHeight: 420 }}>
         {msgs.length === 0 && <p className="text-center text-mute py-8">No messages yet.</p>}
         {msgs.map((m) => {
           const mine = m.sender_role === as;
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
-              <div className={`max-w-[80%] rounded-xl px-3 py-2 ${mine ? "bg-brand text-white" : "bg-panel border border-line"}`}>
-                <div className={`text-[11px] mb-0.5 flex items-center gap-1.5 ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}
+              <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 ${mine ? "bg-brand text-[rgb(var(--brand-ink))]" : "glass-chip"}`}>
+                <div className={`text-[11px] mb-0.5 flex items-center gap-1.5 ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}
                   {m.pinned_at && <Pin size={11} aria-label="Pinned" />}
                   {canForward(m) && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label="Forward message" title="Forward" onClick={() => { setFwd(m); setFwdTo(""); }}><Forward size={12} /></button>}
                   {as === "staff" && <button type="button" className={`${canForward(m) ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}</div>
                 {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
                 {m.kind === "upi" && (
-                  <div><div className={`text-[11px] ${mine ? "text-white/70" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>
+                  <div><div className={`text-[11px] ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>
                     <div className="flex items-center gap-2 font-mono">{m.body}<button type="button" aria-label="Copy UPI" onClick={() => copy(m.body!)}><Copy size={13} /></button></div></div>
                 )}
                 {m.kind === "text" && (editing?.id === m.id ? (
@@ -137,7 +137,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
                   </div>
                 ) : (
                   <p className="whitespace-pre-wrap break-words">{m.body}
-                    {m.edited_at && <span className={`text-[11px] ml-1 ${mine ? "text-white/70" : "text-mute"}`} title={m.original_body ? "Original: " + m.original_body : undefined}>(edited)</span>}
+                    {m.edited_at && <span className={`text-[11px] ml-1 ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`} title={m.original_body ? "Original: " + m.original_body : undefined}>(edited)</span>}
                     {mine && m.sender_id === uid && <button type="button" className="text-[11px] ml-2 underline opacity-80" onClick={() => setEditing({ id: m.id, v: m.body ?? "" })}>Edit</button>}
                   </p>
                 ))}

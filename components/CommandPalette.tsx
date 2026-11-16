@@ -20,11 +20,11 @@ export default function CommandPalette({ pages }: { pages: Page[] }) {
     return () => { window.removeEventListener("keydown", h); window.removeEventListener("open-palette", o); };
   }, []);
   const go = (href: string) => { setOpen(false); router.push(href); };
-  const item = "flex items-center gap-3 h-10 px-3 rounded-[10px] text-[13.5px] cursor-pointer text-mute data-[selected=true]:bg-panel2 data-[selected=true]:text-ink";
+  const item = "flex items-center gap-3 h-10 px-3 rounded-full text-[13.5px] cursor-pointer text-mute data-[selected=true]:bg-[rgb(var(--rim)/calc(var(--hi-a)*.5))] data-[selected=true]:text-ink";
   return (
     <Command.Dialog open={open} onOpenChange={setOpen} label="Go to page or player"
-      overlayClassName="fade fixed inset-0 z-[70] bg-[rgb(6_17_13/.55)] backdrop-blur-[2px]"
-      contentClassName="rise fixed inset-x-0 mx-auto top-[14vh] z-[71] w-[min(560px,calc(100vw-32px))] rounded-[20px] border border-line bg-panel shadow-[0_24px_64px_-12px_rgb(6_17_13/.5)] overflow-hidden">
+      overlayClassName="fade fixed inset-0 z-[70] bg-[rgb(6_17_13/.35)] backdrop-blur-[6px]"
+      contentClassName="rise fixed inset-x-0 mx-auto top-[14vh] z-[71] w-[min(560px,calc(100vw-32px))] glass-strong rounded-[28px] overflow-hidden">
       <div className="flex items-center gap-2.5 px-4 border-b border-line"><Search size={16} className="text-mute" aria-hidden />
         <Command.Input autoFocus placeholder="Go to a page or player…" className="h-12 flex-1 bg-transparent outline-none text-[14px] placeholder:text-mute/70" /></div>
       <Command.List className="max-h-[50vh] overflow-y-auto p-2">

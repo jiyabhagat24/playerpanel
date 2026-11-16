@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   useEffect(() => { if (toast) sonner(toast); }, [toast]);
 
   // Until we know who is signed in, show nothing of the panel (no sidebar, no pages).
-  if (live && !ready) return <div className="min-h-screen grid place-items-center bg-bg" aria-busy="true"><img src="/logo.svg" alt="7deuce" className="h-10 w-auto opacity-80 animate-pulse" /></div>;
+  if (live && !ready) return <div className="min-h-screen grid place-items-center" aria-busy="true"><img src="/logo.svg" alt="7deuce" className="h-10 w-auto opacity-80 animate-pulse" /></div>;
   if (live && ready && auth !== "ready") return <Login />;
   // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
   let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}
@@ -70,14 +70,15 @@ export default function Shell({ children }: { children: ReactNode }) {
   if (live && ready && me.role === "player") return <PlayerHome />;
   return (
     <div className="min-h-screen lg:flex">
-      {open && <div className="fade fixed inset-0 z-30 bg-[rgb(10_16_20/.5)] lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
-      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-[264px] shrink-0 bg-bg border-r border-line flex flex-col transition-transform duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${open ? "" : "-translate-x-full lg:translate-x-0"}`}>
+      {open && <div className="fade fixed inset-0 z-30 bg-[rgb(6_17_13/.35)] backdrop-blur-[4px] lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
+      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-[284px] shrink-0 p-2 lg:p-3 transition-transform duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${open ? "" : "-translate-x-[105%] lg:translate-x-0"}`}>
+       <div className="glass-strong h-full rounded-[28px] flex flex-col overflow-hidden">
         <div className="flex items-center gap-2.5 px-5 h-16">
           <img src="/logo.svg" alt="7deuce" width={120} height={30} className="h-[30px] w-auto" />
           <button className="btn !px-2 ml-auto" aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
         </div>
         <div className="px-3 pb-2 space-y-2"><DayClock />
-          <button className="w-full flex items-center gap-2.5 h-10 px-3 rounded-[10px] border border-line bg-panel text-mute text-[13px] hover:text-ink hover:border-mute/40 transition-colors" onClick={() => window.dispatchEvent(new Event("open-palette"))}><Search size={15} aria-hidden /><span className="flex-1 text-left">Find page or player</span><kbd className="text-[10.5px] font-semibold rounded-md border border-line px-1.5 py-0.5">Ctrl K</kbd></button></div>
+          <button className="glass-chip w-full flex items-center gap-2.5 h-10 px-3.5 rounded-full text-mute text-[13px] hover:text-ink transition-colors" onClick={() => window.dispatchEvent(new Event("open-palette"))}><Search size={15} aria-hidden /><span className="flex-1 text-left">Find page or player</span><kbd className="text-[10.5px] font-semibold rounded-md border border-line px-1.5 py-0.5">Ctrl K</kbd></button></div>
         <nav className="flex-1 overflow-y-auto px-3 pb-3 isolate" aria-label="Main">
           {NAV.map((n) => {
             const active = n === current; const Icon = n.icon;
@@ -86,8 +87,8 @@ export default function Shell({ children }: { children: ReactNode }) {
               <div key={n.href}>
                 {n.group && <div className="eyebrow !text-[10px] px-3 pt-5 pb-1.5">{n.group}</div>}
                 <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`group relative flex items-center gap-3 h-10 px-3 rounded-[10px] text-[13.5px] font-medium transition-colors ${active ? "text-ink font-semibold" : "text-mute hover:bg-panel/70 hover:text-ink"}`}>
-                  {active && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-[10px] bg-panel ring-1 ring-line shadow-[var(--shadow)] after:absolute after:left-0 after:top-2.5 after:bottom-2.5 after:w-[3px] after:rounded-full after:bg-brand" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+                  className={`group relative flex items-center gap-3 h-10 px-3.5 rounded-full text-[13.5px] font-medium transition-colors ${active ? "text-ink font-semibold" : "text-mute hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.3))] hover:text-ink"}`}>
+                  {active && <motion.span layoutId="nav-pill" className="glass-chip absolute inset-0 -z-10 rounded-full" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                   <Icon size={16} className={active ? "text-brand" : "opacity-80 group-hover:opacity-100"} aria-hidden /><span className="flex-1 truncate">{n.name}</span>
                   {count > 0 && <span className="min-w-5 h-5 grid place-items-center text-[11px] font-semibold tabular-nums rounded-full bg-orange-500/20 text-orange-700 dark:text-orange-300 px-1.5" aria-label={`${count} waiting`}>{count}</span>}
                 </Link>
@@ -95,7 +96,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="p-3 border-t border-line">
+        <div className="p-3 border-t border-line/60">
           {live ? (
             <div className="flex items-center gap-2.5">
               <span className="h-9 w-9 shrink-0 grid place-items-center rounded-full bg-brand/15 text-brand font-display font-semibold" aria-hidden>{(me.name || "?").trim().charAt(0).toUpperCase()}</span>
@@ -108,19 +109,20 @@ export default function Shell({ children }: { children: ReactNode }) {
               {db.admins.filter((a) => a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name} · {label(a.role)}</option>)}
             </select></>)}
         </div>
+       </div>
       </aside>
       <div className="flex-1 min-w-0">
         {/* Desktop has no top bar. On phones a slim bar keeps the button that opens the sidebar. */}
-        <header className="lg:hidden sticky top-0 z-20 h-14 bg-bg/85 backdrop-blur border-b border-line flex items-center gap-3 px-4">
+        <header className="glass-strong lg:hidden sticky top-2 z-20 mx-2 mt-2 h-14 rounded-full flex items-center gap-3 pl-2 pr-4">
           <button className="btn !h-10 !w-10 !px-0" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu size={16} /></button>
           <span className="font-display font-semibold truncate">{current?.name ?? ""}</span>
           <img src="/logo.svg" alt="7deuce" width={88} height={22} className="h-[22px] w-auto ml-auto" />
         </header>
-        <main className="px-4 py-5 lg:px-8 lg:py-8 max-w-[1320px]" key={path}>
+        <main className="px-4 py-5 lg:pl-5 lg:pr-8 lg:py-8 max-w-[1320px]" key={path}>
           {ready ? children : <div className="space-y-4" aria-busy="true" aria-label="Loading"><div className="skeleton h-8 w-56" /><div className="grid gap-4 grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-24" />)}</div><div className="skeleton h-72" /></div>}
         </main>
       </div>
-      <Toaster position="bottom-center" theme={dark ? "dark" : "light"} toastOptions={{ className: "!rounded-xl !border-line !bg-panel !text-ink !font-sans !text-[13.5px]" }} />
+      <Toaster position="bottom-center" theme={dark ? "dark" : "light"} toastOptions={{ className: "glass-strong !rounded-full !border-[rgb(var(--rim)/var(--rim-a))] !bg-[rgb(var(--glass)/var(--glass-strong-a))] !text-ink !font-sans !text-[13.5px] !px-5" }} />
       <CommandPalette pages={NAV} />
     </div>
   );

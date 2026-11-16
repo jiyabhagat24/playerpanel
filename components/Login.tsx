@@ -37,19 +37,18 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
         </div>
         <div className="relative w-full max-w-[300px]"><DayClock /></div>
       </aside>
-      <main className="min-h-screen grid place-items-center px-5 py-10 sm:px-8"
-        style={{ backgroundImage: "radial-gradient(520px 320px at 50% 0%, rgb(var(--brand) / .07), transparent 70%)" }}>
-        <div className="rise w-full max-w-[400px]">
+      <main className="glass-backdrop min-h-screen grid place-items-center px-4 py-10 sm:px-8">
+        <div className="rise w-full max-w-[440px]">
           <img src="/logo.svg" alt="7deuce" width={200} height={50} className="lg:hidden h-12 w-auto mx-auto mb-10" />
-          {children}
-          <p className="mt-10 text-center text-xs text-mute"><a className="hover:text-ink underline-offset-4 hover:underline" href="/privacy.html">Privacy</a><span className="mx-2" aria-hidden>·</span><a className="hover:text-ink underline-offset-4 hover:underline" href="/terms.html">Terms</a></p>
+          <div className="glass rounded-[32px] p-7 sm:p-9">{children}</div>
+          <p className="mt-8 text-center text-xs text-mute"><a className="hover:text-ink underline-offset-4 hover:underline" href="/privacy.html">Privacy</a><span className="mx-2" aria-hidden>·</span><a className="hover:text-ink underline-offset-4 hover:underline" href="/terms.html">Terms</a></p>
         </div>
       </main>
     </div>
   );
   const head = (title: string, text: ReactNode) => (<div className="mb-7"><h1 className="font-display text-[30px] leading-[1.1] font-semibold tracking-[-0.02em]">{title}</h1><p className="mt-2 text-mute">{text}</p></div>);
-  const primary = "btn btn-primary !h-12 !rounded-xl !text-[14px]";
-  const secondary = "btn !h-12 !rounded-xl !px-5 !text-[14px]";
+  const primary = "btn btn-primary !h-12 !text-[14px]";
+  const secondary = "btn !h-12 !px-5 !text-[14px]";
   const inp = "input !h-11 !rounded-xl";
   const Err = () => (err ? <p role="alert" className="text-red-400 text-[13px]">{err}</p> : null);
 
@@ -83,15 +82,15 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
   const doors = [{ v: "team" as const, name: "7deuce team", icon: ShieldCheck }, { v: "player" as const, name: "Player", icon: User }];
   return wrap(<>
     {head("Sign in", "Choose who you are, then continue with Google.")}
-    <div role="radiogroup" aria-label="I am" className="grid grid-cols-2 gap-1 p-1 rounded-[14px] bg-panel2 border border-line mb-5">
+    <div role="radiogroup" aria-label="I am" className="glass-chip grid grid-cols-2 gap-1 p-1 rounded-full mb-5">
       {doors.map((d) => { const on = who === d.v; const I = d.icon; return (
         <button key={d.v} type="button" role="radio" aria-checked={on} onClick={() => pick(d.v)}
-          className={`relative h-11 rounded-[10px] flex items-center justify-center gap-2 text-[14px] font-semibold transition-colors ${on ? "text-ink" : "text-mute hover:text-ink"}`}>
-          {on && <motion.span layoutId="door" className="absolute inset-0 rounded-[10px] bg-panel ring-1 ring-line" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+          className={`relative h-11 rounded-full flex items-center justify-center gap-2 text-[14px] font-semibold transition-colors ${on ? "text-ink" : "text-mute hover:text-ink"}`}>
+          {on && <motion.span layoutId="door" className="absolute inset-0 rounded-full bg-[rgb(var(--rim)/.14)] shadow-[inset_0_1px_0_rgb(255_255_255/.22),0_2px_8px_rgb(0_0_0/.25)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
           <I size={16} className={`relative ${on ? "text-brand" : ""}`} aria-hidden /><span className="relative">{d.name}</span>
         </button>); })}
     </div>
-    <button className="h-12 w-full rounded-xl bg-[#fdfcf8] text-[#0e2119] font-semibold flex items-center justify-center gap-3 hover:bg-white active:scale-[.98] transition disabled:opacity-60" onClick={google} disabled={busy}>
+    <button className="h-12 w-full rounded-full bg-[#fdfcf8] shadow-[inset_0_1px_0_#fff,0_8px_24px_-8px_rgb(0_0_0/.5)] text-[#0e2119] font-semibold flex items-center justify-center gap-3 hover:bg-white active:scale-[.98] transition disabled:opacity-60" onClick={google} disabled={busy}>
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z" /><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
       {busy ? "Opening Google…" : "Continue with Google"}</button>
     <div className="mt-3"><Err /></div>

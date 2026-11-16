@@ -45,7 +45,7 @@ export default function ChatPage() {
             {players.map((p) => {
               const l = last[p.id]; const waiting = l?.sender_role === "player";
               return (
-                <button key={p.id} onClick={() => setSel(p.id)} className={`w-full text-left px-3 py-2.5 border-t border-line hover:bg-panel2 ${sel === p.id ? "bg-brand/10" : ""}`}>
+                <button key={p.id} onClick={() => setSel(p.id)} className={`w-full text-left px-3 py-2.5 border-t border-line hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.3))] ${sel === p.id ? "bg-brand/15" : ""}`}>
                   <div className="flex items-center justify-between gap-2"><span className="font-medium truncate">{p.name}</span>{waiting && <Badge tone="amber">Reply</Badge>}</div>
                   <div className="text-xs text-mute truncate">{l ? (l.kind === "image" ? "📷 Screenshot" : l.kind === "upi" ? "UPI " + l.body : l.body) : "No messages"}{l ? " · " + ago(l.created_at) : ""}</div>
                   {!p.hasLogin && <div className="text-[11px] text-mute">No login yet, they can&apos;t see messages</div>}

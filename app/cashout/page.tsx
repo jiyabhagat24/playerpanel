@@ -114,7 +114,7 @@ export default function CashoutPage() {
             <thead><tr>{["Who", "ClubGG", "UPI", "Amount", "Paid", "Pending", "Status", "Added", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
             <tbody>{shown.map(({ c, paid, pending, done }) => (
               <Fragment key={c.id}>
-                <tr className="hover:bg-panel2/60">
+                <tr className="hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.35))]">
                   <td className="td font-medium">{c.display_name}{c.note && <div className="text-xs text-mute font-normal">{c.note}</div>}</td>
                   <td className="td">{c.clubgg_username || "—"}</td>
                   <td className="td"><span className="inline-flex items-center gap-1.5 font-mono text-xs">{c.upi_id}<button aria-label="Copy UPI" onClick={() => copy(c.upi_id)}><Copy size={12} /></button></span></td>
@@ -132,7 +132,7 @@ export default function CashoutPage() {
                     <button className="btn" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Hide" : "Details"}</button>
                   </span></td>
                 </tr>
-                {open === c.id && <tr><td colSpan={9} className="td bg-panel2/40">
+                {open === c.id && <tr><td colSpan={9} className="td bg-[rgb(var(--panel2)/.3)]">
                   {pays.filter((p) => p.cashout_id === c.id).length === 0 ? <span className="text-mute">No payments yet.</span> : (
                     <Table head={["When", "Type", "Amount", "From", "Reference", "Screenshot", "By", "", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
                       dt(p.created_at), p.kind === "payout" ? "We paid" : "Player buy-in", <span key="a" className={p.voided_at ? "line-through text-mute" : ""}>{inr(p.amount)}</span>,

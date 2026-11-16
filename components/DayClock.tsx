@@ -12,7 +12,7 @@ export default function DayClock() {
   const open = h >= 12 || h < 6;
   const day = new Date(bizDay(now) + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
   return (
-    <div className="rounded-xl border border-line bg-panel2/60 px-3 py-2.5">
+    <div className="glass-chip rounded-[18px] px-3.5 py-2.5">
       <div className="eyebrow !text-[10px]">Business day</div>
       <div className="flex items-center gap-2 mt-1">
         <span className={`h-2 w-2 rounded-full ${open ? "bg-emerald-500 shadow-[0_0_0_3px_rgb(16_185_129/.18)]" : "bg-mute/50"}`} aria-hidden />
