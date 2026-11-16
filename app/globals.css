@@ -1,10 +1,10 @@
 @tailwind base; @tailwind components; @tailwind utilities;
-:root{--bg:240 247 244;--panel:255 255 255;--panel2:232 243 238;--line:214 228 221;--ink:11 18 32;--mute:91 107 128;--brand:5 150 105}
-.dark{--bg:11 18 32;--panel:17 26 46;--panel2:22 33 58;--line:38 52 82;--ink:230 237 243;--mute:139 154 179;--brand:5 150 105}
+:root{--bg:244 247 249;--panel:255 255 255;--panel2:237 241 244;--line:223 229 234;--ink:16 22 28;--mute:98 110 122;--brand:0 140 108;--brand-ink:255 255 255}
+.dark{--bg:12 15 18;--panel:18 22 26;--panel2:24 29 34;--line:38 45 52;--ink:232 237 242;--mute:139 150 161;--brand:0 209 160;--brand-ink:4 28 24}
 body{@apply bg-bg text-ink font-sans antialiased text-[13.5px]}
 .card{@apply bg-panel border border-line rounded-xl}
 .btn{@apply inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-line bg-panel text-ink text-[13px] font-medium hover:bg-panel2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors}
-.btn-primary{@apply bg-brand border-brand text-white hover:opacity-90 hover:bg-brand}
+.btn-primary{@apply bg-brand border-brand text-[rgb(var(--brand-ink))] hover:opacity-90 hover:bg-brand}
 .btn-danger{@apply text-red-600 dark:text-red-400}
 .input{@apply h-8 w-full rounded-lg border border-line bg-panel px-2.5 text-[13px] outline-none focus:ring-2 focus:ring-brand/40}
 textarea.input{@apply h-auto py-2}
