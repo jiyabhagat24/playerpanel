@@ -5,13 +5,13 @@ const STAFF: Role[] = ["admin", "employee"];
 const ADMIN: Role[] = ["admin"];
 export const PERMS: Record<Permission, Role[]> = {
   verify_payment: STAFF, create_payment: STAFF, merchant_records: STAFF, manage_players: STAFF, rake: STAFF, support: STAFF,
-  credits: ADMIN, settlement: ADMIN, admin: ADMIN,
+  credits: STAFF, settlement: ADMIN, admin: ADMIN,
 };
 export const can = (role: Role, p: Permission) => PERMS[p].includes(role);
 
 export const ROLE_DESC: Record<Role, string> = {
   admin: "Everything: credits, settlements, admins, accounts and settings",
-  employee: "Daily operations: players, payments and verification, rake entry, support. They can calculate a week and send it to review; only admins approve and settle. No credits or settings",
+  employee: "Daily operations: players, payments and verification, rake entry, credits, support. They can calculate a week and send it to review; only admins approve and settle, delete records or change settings",
   player: "Sees only their own profile, payments, credits and settlements (read-only)",
 };
 
