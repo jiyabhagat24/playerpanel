@@ -20,7 +20,7 @@ export default function ChatPage() {
     const load = async () => {
       const { data } = await supabase!.from("player_messages").select("*").order("created_at", { ascending: false }).limit(500);
       const m: Record<string, Msg> = {};
-      (data as Msg[] | null)?.forEach((x) => { if (!m[x.player_id]) m[x.player_id] = x; });
+      (data as Msg[] | null)?.forEach((x) => { if (!x.unsent_at && !m[x.player_id]) m[x.player_id] = x; });
       setLast(m);
     };
     load(); const t = setInterval(load, 30000);

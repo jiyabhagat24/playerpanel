@@ -31,7 +31,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   const load = useCallback(async () => {
     if (!supabase) return;
     const { data, error } = await supabase.from("player_messages").select("*").eq("player_id", playerId).order("created_at", { ascending: true }).limit(500);
-    if (error) setErr(error.message); else setMsgs((data ?? []) as Msg[]);
+    if (error) setErr(error.message); else setMsgs(((data ?? []) as Msg[]).filter((m) => !m.unsent_at)); // unsent = gone for everyone
   }, [playerId]);
   // Live via Supabase Realtime; the slow timer is only a safety net.
   useEffect(() => {
@@ -126,13 +126,6 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
           const own = !!uid && m.sender_id === uid;
           // The team speaks as one: any team member can unsend any team message; players only their own.
           const canUnsend = own || (as === "staff" && m.sender_role === "staff");
-          if (m.unsent_at) return (
-            <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
-              <div className="max-w-[80%] rounded-[20px] px-3.5 py-2 border border-dashed border-line text-mute italic text-[13px]">
-                <div className="text-[11px] not-italic mb-0.5">{m.sender_name} · {dt(m.created_at)}</div>
-                {own ? "You unsent a message" : "This message was unsent"}
-              </div>
-            </div>);
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
               <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 ${mine ? "bg-brand text-[rgb(var(--brand-ink))]" : "glass-chip"}`}>
