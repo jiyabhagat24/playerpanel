@@ -6,6 +6,7 @@ import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, Ha
 import { motion } from "motion/react";
 import { Toaster, toast as sonner } from "sonner";
 import CommandPalette from "./CommandPalette";
+import NotifyGate from "./NotifyGate";
 import { useStore } from "@/lib/store";
 import { label, abc } from "@/lib/format";
 import DayClock from "./DayClock";
@@ -73,7 +74,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
   let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}
   if (live && ready && ((door === "player" && !myPlayerId) || (door === "team" && myPlayerId))) return <Login block={door === "player" ? "team-account" : "player-account"} />;
-  if (ready && me.role === "player") return <PlayerHome />;
+  if (ready && me.role === "player") return <><PlayerHome /><NotifyGate who="player" /></>;
   return (
     <div className="min-h-screen lg:flex">
       {open && <div className="fade fixed inset-0 z-30 bg-[rgb(6_17_13/.35)] backdrop-blur-[4px] lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
@@ -131,6 +132,7 @@ export default function Shell({ children }: { children: ReactNode }) {
       </div>
       <Toaster position="bottom-center" theme={dark ? "dark" : "light"} toastOptions={{ className: "glass-strong !rounded-full !border-[rgb(var(--rim)/var(--rim-a))] !bg-[rgb(var(--glass)/var(--glass-strong-a))] !text-ink !font-sans !text-[13.5px] !px-5" }} />
       <CommandPalette pages={NAV} />
+      {ready && <NotifyGate who="team" />}
     </div>
   );
 }

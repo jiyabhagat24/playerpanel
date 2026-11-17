@@ -8,7 +8,13 @@ import { OwedProvider } from "@/components/OwedProvider";
 const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-display", display: "swap" });
 const text = Manrope({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 
-export const metadata: Metadata = { title: "7deuce", description: "7deuce club operations: payments, cashouts, credits and weekly settlement." };
+export const metadata: Metadata = {
+  title: "7deuce", description: "7deuce club operations: payments, cashouts, credits and weekly settlement.",
+  // Installable on phones (needed for iPhone notifications).
+  appleWebApp: { capable: true, title: "7deuce", statusBarStyle: "black-translucent" },
+  icons: { apple: "/pwa-icon/180" },
+};
+export const viewport = { themeColor: "#06110d" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
