@@ -9,6 +9,7 @@ import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { addDays, ago, inr } from "@/lib/format";
 import { useOwedCtx } from "@/components/OwedProvider";
+import { cleanPhone } from "@/components/PlayerDetailsForm";
 
 export default function Players() {
   const { db, allowed, addPlayer, role } = useStore();
@@ -70,7 +71,7 @@ export default function Players() {
             <Field label="Player ID"><input name="code" className="input" required placeholder={`P-${1001 + db.players.length}`} defaultValue={`P-${1001 + db.players.length}`} /></Field>
             <Field label="Full name"><input name="name" className="input" required /></Field>
             <Field label="Instagram username"><input name="ig" className="input" required /></Field>
-            <Field label="Phone"><input name="phone" className="input" type="tel" /></Field>
+            <Field label="Phone (10 digits)"><input name="phone" className="input" type="tel" inputMode="numeric" maxLength={16} placeholder="9810000000" onChange={(e) => { e.target.value = cleanPhone(e.target.value); }} /></Field>
             <Field label="ClubGG Name"><input name="clubgg" className="input" required /></Field>
             <Field label="Rakeback %"><input name="pct" className="input" type="number" min={0} max={100} step="0.5" required defaultValue={db.settings.defaultRakeback} readOnly={role !== "admin"} title={role !== "admin" ? "Only an admin can set a different rate" : ""} /></Field>
             <Field label="Notes" span><textarea name="notes" className="input" rows={2} /></Field>

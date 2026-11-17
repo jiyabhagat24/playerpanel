@@ -4,7 +4,7 @@ import { ShieldCheck, User } from "lucide-react";
 import { motion } from "motion/react";
 import { useStore } from "@/lib/store";
 import DayClock from "./DayClock";
-import { checkPlayer } from "./PlayerDetailsForm";
+import { checkPlayer, cleanPhone } from "./PlayerDetailsForm";
 
 const CLUB = "M50 8a18 18 0 0 1 16.5 25.2A18 18 0 1 1 56 63q1 14 8 29H36q7-15 8-29A18 18 0 1 1 33.5 33.2 18 18 0 0 1 50 8z";
 
@@ -78,7 +78,7 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
         <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={41} placeholder="yourhandle" /></label>
         <label><span className="label">ClubGG Name</span><input className={inp} value={f.clubgg} onChange={set("clubgg")} required maxLength={40} placeholder="Your name on ClubGG" /></label>
       </div>
-      <label><span className="label">Phone number</span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} required maxLength={20} autoComplete="tel" placeholder="98100 00000" /></label>
+      <label><span className="label">Mobile number (10 digits)</span><input className={inp} type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: cleanPhone(e.target.value) })} required maxLength={16} autoComplete="tel-national" placeholder="9810000000" /></label>
       <Err />
       <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>
     </form></>);

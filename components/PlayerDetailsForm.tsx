@@ -7,12 +7,19 @@ export type Details = { name: string; instagram: string; phone: string; clubggId
 
 /** Rules players must meet (sign-up and My details). The same checks run in the database for new sign-ups. */
 export const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
-export const okPhone = (v: string) => /^[0-9 +()-]+$/.test(v) && v.replace(/D/g, "").length >= 10 && v.replace(/D/g, "").length <= 13;
+/** Phone is just the 10-digit mobile number. Typing/pasting "+91 98100 00000", "919810000000" or "09810000000" becomes "9810000000". */
+export const cleanPhone = (v: string) => {
+  let d = v.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return d.slice(0, 10);
+};
+export const okPhone = (v: string) => /^[6-9]\d{9}$/.test(v);
 export function checkPlayer(v: { instagram: string; clubggId: string; phone: string }): string {
   if (!IG_RE.test(v.instagram.trim().replace(/^@/, ""))) return "Enter your Instagram username (letters, numbers, . and _ only, no spaces).";
   if (!v.clubggId.trim()) return "ClubGG Name is required.";
   if (v.clubggId.trim().length > 40) return "ClubGG Name is too long.";
-  if (!okPhone(v.phone.trim())) return "Enter a valid phone number (10 digits, country code allowed).";
+  if (!okPhone(v.phone.trim())) return "Enter your 10-digit mobile number (no +91).";
   return "";
 }
 
@@ -39,7 +46,7 @@ export function PlayerDetailsForm({ p, staff, onSave, onCancel }: { p: Player; s
     <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="Name"><input className="input" value={v.name} onChange={set("name")} maxLength={80} required autoComplete="name" /></Field>
       <Field label="Instagram username"><input className="input" value={v.instagram} onChange={set("instagram")} maxLength={41} required={!staff} placeholder="yourhandle" /></Field>
-      <Field label="Phone"><input className="input" type="tel" value={v.phone} onChange={set("phone")} maxLength={20} required={!staff} autoComplete="tel" placeholder="98100 00000" /></Field>
+      <Field label="Phone (10 digits)"><input className="input" type="tel" inputMode="numeric" value={v.phone} onChange={(e) => setV({ ...v, phone: cleanPhone(e.target.value) })} maxLength={16} required={!staff} autoComplete="tel-national" placeholder="9810000000" /></Field>
       <Field label="ClubGG Name"><input className="input" value={v.clubggId} onChange={set("clubggId")} maxLength={40} required={!staff} /></Field>
       <Field label="Payout UPI (optional)"><input className="input" value={v.payoutUpi} onChange={set("payoutUpi")} maxLength={96} placeholder="name@bank" /></Field>
       {staff && <label className="sm:col-span-2"><span className="label">Notes (team only)</span><textarea className="input" rows={2} value={v.notes} onChange={set("notes")} maxLength={500} /></label>}
