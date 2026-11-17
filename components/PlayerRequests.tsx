@@ -49,7 +49,7 @@ export function PlayerRequests() {
   };
 
   const pending = rows.filter((r) => r.status === "pending");
-  const done = rows.filter((r) => r.status !== "pending");
+  const done = rows.filter((r) => r.status === "rejected");
   const DAY30 = 30 * 864e5;
   const unlinked = db.players.filter((p) => !p.hasLogin && (!p.deletedAt || Date.now() - new Date(p.deletedAt).getTime() < DAY30));
   // Pre-select a recently deleted player whose ClubGG Name or Instagram matches the new request, so their old data is restored.
@@ -59,17 +59,19 @@ export function PlayerRequests() {
     <div className="mb-4">
       {err && <p role="alert" className="text-red-600 dark:text-red-400 mb-3">{err}</p>}
       <Card title={`Waiting for approval (${pending.length})`} pad={false}>
-        <Table head={["Name", "Instagram", "Phone", "ClubGG Name", "Email", "Requested", "Link to existing player", ""]} empty="No requests waiting."
+        <Table head={["Name", "Instagram", "Phone", "Email", "ClubGG Name", "Requested", "Link to existing player", ""]} empty="No requests waiting."
           rows={pending.map((r) => [
-            <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.clubgg_id || "—", r.email, ago(r.created_at),
+            <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.email, r.clubgg_id || "—", ago(r.created_at),
             <select key="l" className="input !w-auto" value={link[r.id] ?? guess(r)} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">
               <option value="">Create new player</option>{abc(unlinked).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}{p.deletedAt ? " (deleted, restores their data)" : ""}</option>)}</select>,
             <span key="a" className="flex gap-1"><button className="btn btn-primary" disabled={busy} onClick={() => approve(r)}>Approve</button><button className="btn btn-danger" onClick={() => { setReason(""); setRej(r); }}>Reject</button></span>])} />
       </Card>
-      {done.length > 0 && <div className="mt-4"><Card title="Reviewed requests" pad={false}>
-        <Table head={["Name", "Instagram", "Email", "Result", "Reason"]} empty="Nothing reviewed yet."
-          rows={done.map((r) => [r.name, "@" + r.instagram_username, r.email, <Status key="s" s={r.status === "approved" ? "verified" : "rejected"} />, r.reject_reason || "—"])} />
-      </Card></div>}
+      {done.length > 0 && (
+        <details className="mt-4 card group">
+          <summary className="cursor-pointer list-none flex items-center justify-between px-5 py-4 font-display font-semibold">Rejected requests ({done.length})<span className="text-mute text-sm font-sans font-normal group-open:hidden">Show</span><span className="text-mute text-sm font-sans font-normal hidden group-open:inline">Hide</span></summary>
+          <Table head={["Name", "Instagram", "Phone", "Email", "Reason"]} empty="No rejected requests."
+            rows={done.map((r) => [r.name, "@" + r.instagram_username, r.phone || "—", r.email, r.reject_reason || "—"])} />
+        </details>)}
       <p className="text-xs text-mute mt-3">Approving creates the player with your default rakeback % (Settings). An admin can change it afterwards from the player&apos;s profile.</p>
       {rej && (
         <Confirm title={`Reject ${rej.name}?`} confirm="Reject request" danger onClose={() => setRej(null)}
