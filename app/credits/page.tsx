@@ -13,9 +13,9 @@ export default function Credits() {
   const { db, allowed, addCredit } = useStore();
   const { err, run, setErr } = useAct();
   const [adding, setAdding] = useState(false);
-  // Daily Grinders and High Stakes: a player, deducted in their settlement. In-House (salary) and Agents: a typed name, tracked manually.
+  // Daily Grinders, High Stakes and Agents: a player, deducted in their settlement. In-House (team, salary): a typed name, tracked manually.
   const [cat, setCat] = useState<PlayerGroup>("daily");
-  const typed = cat === "in_house" || cat === "agent";
+  const typed = cat === "in_house";
   const today = bizDay(); // panel day (12 PM to 6 AM IST)
   const day = (s: string) => new Date(s + "T00:00:00").toLocaleDateString("en-IN", { weekday: "long" });
   return (
@@ -36,13 +36,13 @@ export default function Credits() {
             run(addCredit({ playerId: typed ? "" : String(f.get("p") ?? ""), holderName: typed ? String(f.get("name")) : undefined, group: cat, amount: Number(f.get("a")), date: String(f.get("d")), reason: String(f.get("r")), notes: String(f.get("n")) }), typed ? "Credit added to the credit list." : "Credit issued. It will be deducted at settlement.", () => setAdding(false)); }}>
             <Field label="Category"><select className="input" value={cat} onChange={(e) => setCat(e.target.value as PlayerGroup)}>{PLAYER_GROUPS.map(([g, l]) => <option key={g} value={g}>{l}</option>)}</select></Field>
             {typed
-              ? <Field label={cat === "agent" ? "Agent name" : "Name"}><input key={cat} name="name" className="input" required maxLength={60} placeholder={cat === "agent" ? "e.g. Sam" : "e.g. Vaishnavi, Club expense"} autoFocus /></Field>
+              ? <Field label="Name"><input name="name" className="input" required maxLength={60} placeholder="e.g. Vaishnavi, Club expense" autoFocus /></Field>
               : <Field label="Player"><select name="p" className="input" required>{db.players.filter((p) => p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name} · {p.rakebackPct}%</option>)}</select></Field>}
             <Field label="Amount (₹)"><input name="a" type="number" min="1" step="0.01" className="input" required /></Field>
             <Field label="Date"><input name="d" type="date" defaultValue={today} className="input" required /></Field>
             <Field label="Reason" span><input name="r" className="input" defaultValue="Mid-week request" required /></Field>
             <Field label="Notes" span><textarea name="n" className="input" rows={2} /></Field>
-            <p className="col-span-2 text-xs text-mute">Approved by {db.admins.find((a) => a.id === db.currentAdminId)?.name}. {cat === "in_house" ? "Team credit: tracked here and handled manually (deducted from salary), not from any settlement." : cat === "agent" ? "Agent credit: tracked here and settled manually, not deducted automatically." : "Deducted from this player's weekly settlement. Gross rakeback is not changed."}</p>
+            <p className="col-span-2 text-xs text-mute">Approved by {db.admins.find((a) => a.id === db.currentAdminId)?.name}. {cat === "in_house" ? "Team credit: tracked here and handled manually (deducted from salary), not from any settlement." : "Deducted from this player's weekly settlement. Gross rakeback is not changed."}</p>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary">Issue credit</button></div>
             <div className="col-span-2"><ErrorText text={err} /></div>
           </form>
