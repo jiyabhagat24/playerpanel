@@ -16,7 +16,7 @@ import PlayerHome from "./PlayerHome";
 
 const NAV = [
   { href: "/", name: "Dashboard", icon: LayoutDashboard },
-  { href: "/players", name: "Players", icon: Users, group: "Desk" },
+  { href: "/players", name: "Players", icon: Users, group: "Desk", badge: "requests" },
   { href: "/chat", name: "Chat", icon: MessageSquare, badge: "chat" },
   { href: "/cashout", name: "Cashout", icon: Banknote },
   { href: "/credits", name: "Credits", icon: HandCoins },
@@ -32,7 +32,7 @@ const NAV = [
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed, myPlayerId } = useStore();
+  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed, myPlayerId, pendingSignups } = useStore();
   const [chatWaiting, setChatWaiting] = useState(0);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
@@ -52,6 +52,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     const ch = supabase.channel("nav-badges")
       .on("postgres_changes", { event: "*", schema: "public", table: "player_messages" }, waiting)
       .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => { clearTimeout(t); t = setTimeout(refresh, 600); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "player_signups" }, () => { clearTimeout(t); t = setTimeout(refresh, 600); })
       .subscribe();
     const iv = setInterval(waiting, 30000);
     return () => { clearTimeout(t); clearInterval(iv); supabase!.removeChannel(ch); };
@@ -82,7 +83,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <nav className="flex-1 overflow-y-auto px-3 pb-3 isolate" aria-label="Main">
           {NAV.map((n) => {
             const active = n === current; const Icon = n.icon;
-            const count = n.badge === "queue" ? queue : n.badge === "chat" ? chatWaiting : 0;
+            const count = n.badge === "queue" ? queue : n.badge === "chat" ? chatWaiting : n.badge === "requests" ? pendingSignups : 0;
             return (
               <div key={n.href}>
                 {n.group && <div className="eyebrow !text-[10px] px-3 pt-5 pb-1.5">{n.group}</div>}
@@ -90,7 +91,7 @@ export default function Shell({ children }: { children: ReactNode }) {
                   className={`group relative flex items-center gap-3 h-10 px-3.5 rounded-full text-[13.5px] font-medium transition-colors ${active ? "text-ink font-semibold" : "text-mute hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.3))] hover:text-ink"}`}>
                   {active && <motion.span layoutId="nav-pill" className="glass-chip absolute inset-0 -z-10 rounded-full" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
                   <Icon size={16} className={active ? "text-brand" : "opacity-80 group-hover:opacity-100"} aria-hidden /><span className="flex-1 truncate">{n.name}</span>
-                  {count > 0 && <span className="min-w-5 h-5 grid place-items-center text-[11px] font-semibold tabular-nums rounded-full bg-orange-500/20 text-orange-700 dark:text-orange-300 px-1.5" aria-label={`${count} waiting`}>{count}</span>}
+                  {count > 0 && <span className="min-w-5 h-5 grid place-items-center text-[11px] font-semibold tabular-nums rounded-full bg-orange-500/20 text-orange-700 dark:text-orange-300 px-1.5" aria-label={n.badge === "requests" ? `${count} new player requests` : `${count} waiting`}>{count}</span>}
                 </Link>
               </div>
             );
