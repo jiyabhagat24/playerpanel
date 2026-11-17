@@ -173,10 +173,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     signInWithGoogle: async () => { const { error } = await supabase!.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } }); return error ? error.message : null; },
     signOut: async () => { await supabase?.auth.signOut(); setDb(emptyDB()); setMyPlayerId(null); setAuth("out"); },
-    db, ready, me, role: me.role, allowed, toast, notify,
+    // Demo copy only: viewing as a player shows just that player's rows, like row-level security does on the live site.
+    db: !live && myPlayerId ? { ...db, players: db.players.filter((p) => p.id === myPlayerId), payments: db.payments.filter((x) => x.playerId === myPlayerId), credits: db.credits.filter((x) => x.playerId === myPlayerId), rake: db.rake.filter((x) => x.playerId === myPlayerId), calcs: db.calcs.filter((x) => x.playerId === myPlayerId), settlements: db.settlements.filter((x) => x.playerId === myPlayerId), ledger: db.ledger.filter((x) => x.playerId === myPlayerId), tickets: db.tickets.filter((x) => x.playerId === myPlayerId), merchant: [], audit: [], admins: [] } : db,
+    ready, me, role: me.role, allowed, toast, notify,
 
     resetDemo: () => { if (live) return; setDb(seed()); notify("Demo data reset"); },
-    setAdmin: (id) => { if (!live) setDb((d) => ({ ...d, currentAdminId: id })); },
+    setAdmin: (id) => { if (live) return; if (id.startsWith("player:")) { setMyPlayerId(id.slice(7)); return; } setMyPlayerId(null); if (id) setDb((d) => ({ ...d, currentAdminId: id })); },
     addPlayer: (p) => mutate("manage_players", (n) => {
       if (!p.name.trim() || !p.instagram.trim()) return "Name and Instagram username are required.";
       if (me.role === "admin" && (p.rakebackPct < 0 || p.rakebackPct > 100)) return "Rakeback % must be between 0 and 100.";
@@ -196,6 +198,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           A(n, "player.rakeback_pct", id, "changed", pl.rakebackPct + "%", patch.rakebackPct + "%", reason);
         }
       }
+      // Contact details: record what changed (old → new) in the audit log.
+      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG ID"], ["payoutUpi", "payout UPI"], ["notes", "notes"]];
+      const diff = F.filter(([k]) => k in patch && String(patch[k] ?? "") !== String(pl[k] ?? ""));
+      if (diff.length) A(n, "player.details", id, "edited", diff.map(([k, l]) => `${l}: ${pl[k] || "—"}`).join("; "), diff.map(([k, l]) => `${l}: ${patch[k] || "—"}`).join("; "), reason);
       Object.assign(pl, patch);
       n.calcs.filter((c) => c.playerId === id).forEach((c) => refreshCalc(n, c)); // unapproved weeks follow the new rate
     }),

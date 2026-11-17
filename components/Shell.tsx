@@ -67,7 +67,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   // The login door they chose must match who they are: team accounts can't enter via "Players" and players can't enter via "7deuce team".
   let door: string | null = null; try { door = localStorage.getItem("ops-who"); } catch {}
   if (live && ready && ((door === "player" && !myPlayerId) || (door === "team" && myPlayerId))) return <Login block={door === "player" ? "team-account" : "player-account"} />;
-  if (live && ready && me.role === "player") return <PlayerHome />;
+  if (ready && me.role === "player") return <PlayerHome />;
   return (
     <div className="min-h-screen lg:flex">
       {open && <div className="fade fixed inset-0 z-30 bg-[rgb(6_17_13/.35)] backdrop-blur-[4px] lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
@@ -106,7 +106,8 @@ export default function Shell({ children }: { children: ReactNode }) {
           ) : (<>
             <label className="label">Acting as (demo roles)</label>
             <select className="input" value={me.id} onChange={(e) => setAdmin(e.target.value)}>
-              {db.admins.filter((a) => a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name} · {label(a.role)}</option>)}
+              <optgroup label="Team">{db.admins.filter((a) => a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name} · {label(a.role)}</option>)}</optgroup>
+              <optgroup label="Players (see their screen)">{db.players.filter((p) => !p.deletedAt).map((p) => <option key={p.id} value={"player:" + p.id}>{p.name} · Player</option>)}</optgroup>
             </select></>)}
         </div>
        </div>

@@ -1,5 +1,5 @@
 "use client";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Pencil, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Card, PageHeader, Stat, Status, Table } from "./ui";
 import { useStore } from "@/lib/store";
@@ -7,11 +7,13 @@ import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
 import { useOwedCtx } from "@/components/OwedProvider";
 import { Chat } from "./Chat";
+import { PlayerDetailsForm } from "./PlayerDetailsForm";
 import { d, dt, inr, label, mask, weekLabel } from "@/lib/format";
 
 /** Read-only view for the "player" role. Row-level security already limits the data to the player's own rows. */
 export default function PlayerHome() {
-  const { db, me, myPlayerId, signOut } = useStore();
+  const { db, me, myPlayerId, signOut, refresh, notify, live, setAdmin } = useStore();
+  const [editing, setEditing] = useState(false);
   const owed = useOwedCtx();
   const [dark, setDark] = useState(false);
   const themeReady = useRef(false);
@@ -34,7 +36,7 @@ export default function PlayerHome() {
         <div className="flex items-center gap-2.5"><img src="/logo.svg" alt="7deuce" className="h-8 w-auto" /><span className="text-mute">· My account</span></div>
         <div className="flex items-center gap-2"><span className="text-mute hidden sm:inline">{me.name}</span>
           <button className="btn !px-2" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
-          <button className="btn" onClick={signOut}>Sign out</button></div>
+          {live ? <button className="btn" onClick={signOut}>Sign out</button> : <button className="btn" onClick={() => setAdmin("")}>Back to team view</button>}</div>
       </header>
       <main className="p-4 lg:p-6 max-w-5xl mx-auto">
         <PageHeader title={p ? p.name : "My account"} desc={p ? `${p.code} · ClubGG ${p.clubggId || "—"} · Joined ${d(p.createdAt)}` : ""} />
@@ -47,7 +49,16 @@ export default function PlayerHome() {
           <Stat label="Freebies & bonuses" value={inr(bonusTotal)} hint="Total bonuses you got" />
         </div>
         <div className="space-y-4">
-          {myPlayerId && <Card title="Chat with us" sub="Send messages and screenshots, and share the UPI ID you want payouts sent to"><Chat playerId={myPlayerId} as="player" /></Card>}
+          {p && <Card title="My details" sub="Keep these up to date so we can reach you and pay you" actions={!editing && <button className="btn" onClick={() => setEditing(true)}><Pencil size={13} aria-hidden />Edit</button>}>
+            {editing ? <PlayerDetailsForm p={p} onCancel={() => setEditing(false)} onSave={async (v) => {
+              if (!live) return "Demo copy: saving your details works on the live site.";
+              const { error } = await supabase!.rpc("update_my_details", { p_name: v.name, p_instagram: v.instagram, p_phone: v.phone, p_clubgg: v.clubggId, p_upi: v.payoutUpi });
+              if (error) return error.message;
+              setEditing(false); notify("Your details are saved"); refresh(); return "";
+            }} /> : (
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">{([["Name", p.name], ["Instagram", "@" + p.instagram], ["Phone", p.phone], ["ClubGG ID", p.clubggId], ["Payout UPI", p.payoutUpi ?? ""]] as const).map(([k, val]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-medium break-all">{val || "—"}</dd></div>)}</dl>)}
+          </Card>}
+          {myPlayerId && <Card title="Chat with us" sub="Send messages and screenshots, and share the UPI ID you want payouts sent to">{live ? <Chat playerId={myPlayerId} as="player" /> : <p className="text-mute">Demo copy: chat works on the live site.</p>}</Card>}
           <Card title="Weekly rakeback" sub="Final = gross rakeback − credits taken that week ± adjustments" pad={false}>
             <Table head={["Week", "Rake", "Rate", "Gross", "Credits", "Final settlement", "Status"]} empty="No approved weeks yet."
               rows={calcs.map((c) => [weekLabel(c.weekStart), inr(c.rake), c.pct + "%", inr(c.gross), c.credits ? "−" + inr(c.credits) : "—", <strong key="n">{inr(owed.finalFor(c))}</strong>, <Status key="s" s={c.status} />])} />

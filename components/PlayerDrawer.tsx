@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { d, dt, inr, label, weekLabel } from "@/lib/format";
 import { PaymentDrawer } from "./PaymentDrawer";
+import { PlayerDetailsForm } from "./PlayerDetailsForm";
 import { supabase } from "@/lib/supabase";
 import { useOwedCtx } from "@/components/OwedProvider";
 
@@ -15,6 +16,7 @@ export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void 
   const { err, run } = useAct();
   const [pay, setPay] = useState<string | null>(null);
   const [edit, setEdit] = useState(false);
+  const [editInfo, setEditInfo] = useState(false);
   const [pct, setPct] = useState("");
   const [reason, setReason] = useState("");
   const [del, setDel] = useState(false);
@@ -44,8 +46,8 @@ export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void 
       <div className="flex items-center gap-2 mb-4 flex-wrap"><span className="font-mono text-mute">{p.code}</span><Status s={p.status} /><span className="text-mute">ClubGG {p.clubggId || "—"}</span><span className="rounded-md bg-brand/10 text-brand px-2 py-0.5 text-xs font-semibold">{p.rakebackPct}% rakeback</span></div>
       <div className="space-y-4">
         <Card title="Player information">
-          <dl className="grid grid-cols-2 gap-3">{info("Name", p.name)}{info("Instagram", "@" + p.instagram)}{info("Phone", p.phone)}{info("ClubGG ID", p.clubggId)}{info("Date joined", d(p.createdAt))}{info("Payout UPI", p.payoutUpi ?? "")}{info("Notes", p.notes)}</dl>
-          {role === "admin" && !edit && <button className="btn mt-3" onClick={() => { setEdit(true); setPct(String(p.rakebackPct)); }}>Change rakeback %</button>}
+          {editInfo ? <PlayerDetailsForm p={p} staff onCancel={() => setEditInfo(false)} onSave={(v) => { const r = updatePlayer(id, v, "Edited by staff"); if (!r.ok) return (r as { error: string }).error; notify("Player details saved"); setEditInfo(false); return ""; }} /> : <dl className="grid grid-cols-2 gap-3">{info("Name", p.name)}{info("Instagram", "@" + p.instagram)}{info("Phone", p.phone)}{info("ClubGG ID", p.clubggId)}{info("Date joined", d(p.createdAt))}{info("Payout UPI", p.payoutUpi ?? "")}{info("Notes", p.notes)}</dl>}
+          {role === "admin" && !edit && !editInfo && <div className="flex flex-wrap gap-2 mt-3"><button className="btn" onClick={() => setEditInfo(true)}>Edit details</button><button className="btn" onClick={() => { setEdit(true); setPct(String(p.rakebackPct)); }}>Change rakeback %</button></div>}
           {edit && (
             <div className="mt-3 grid grid-cols-2 gap-2">
               <input className="input" type="number" min={0} max={100} step="0.5" value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Rakeback percentage" />
