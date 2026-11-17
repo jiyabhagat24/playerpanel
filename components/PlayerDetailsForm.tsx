@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { PLAYER_GROUPS, type Player, type PlayerGroup } from "@/lib/types";
+import type { Player } from "@/lib/types";
 import { ErrorText, Field } from "./ui";
 
-export type Details = { name: string; instagram: string; phone: string; clubggId: string; payoutUpi: string; notes: string; group?: PlayerGroup };
+export type Details = { name: string; instagram: string; phone: string; clubggId: string; payoutUpi: string; notes: string };
 
 /** Same rules as the database function update_my_details, checked here first for instant feedback. */
 export function checkDetails(v: Details): string {
@@ -17,7 +17,7 @@ export function checkDetails(v: Details): string {
 
 /** Edit a player's contact details. `staff` adds the internal Notes field. */
 export function PlayerDetailsForm({ p, staff, onSave, onCancel }: { p: Player; staff?: boolean; onSave: (v: Details) => Promise<string> | string; onCancel: () => void }) {
-  const [v, setV] = useState<Details>({ name: p.name, instagram: p.instagram, phone: p.phone, clubggId: p.clubggId, payoutUpi: p.payoutUpi ?? "", notes: p.notes, group: p.group });
+  const [v, setV] = useState<Details>({ name: p.name, instagram: p.instagram, phone: p.phone, clubggId: p.clubggId, payoutUpi: p.payoutUpi ?? "", notes: p.notes });
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: keyof Details) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.value });
   const submit = async (e: React.FormEvent) => {
@@ -33,7 +33,6 @@ export function PlayerDetailsForm({ p, staff, onSave, onCancel }: { p: Player; s
       <Field label="Phone (optional)"><input className="input" type="tel" value={v.phone} onChange={set("phone")} maxLength={20} autoComplete="tel" /></Field>
       <Field label="ClubGG Name (optional)"><input className="input" value={v.clubggId} onChange={set("clubggId")} maxLength={40} /></Field>
       <Field label="Payout UPI (optional)"><input className="input" value={v.payoutUpi} onChange={set("payoutUpi")} maxLength={96} placeholder="name@bank" /></Field>
-      {staff && <Field label="Group (credit list)"><select className="input" value={v.group ?? "daily"} onChange={set("group")}>{PLAYER_GROUPS.map(([g, l]) => <option key={g} value={g}>{l}</option>)}</select></Field>}
       {staff && <label className="sm:col-span-2"><span className="label">Notes (team only)</span><textarea className="input" rows={2} value={v.notes} onChange={set("notes")} maxLength={500} /></label>}
       <div className="sm:col-span-2"><ErrorText text={err} /></div>
       <div className="sm:col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={onCancel}>Cancel</button><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : "Save details"}</button></div>

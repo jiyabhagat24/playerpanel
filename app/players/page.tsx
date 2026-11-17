@@ -9,7 +9,6 @@ import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { addDays, ago, inr } from "@/lib/format";
 import { useOwedCtx } from "@/components/OwedProvider";
-import { PLAYER_GROUPS, type PlayerGroup } from "@/lib/types";
 
 export default function Players() {
   const { db, allowed, addPlayer, role } = useStore();
@@ -43,7 +42,7 @@ export default function Players() {
 
   const submit = (f: HTMLFormElement) => {
     const g = (n: string) => String(new FormData(f).get(n) ?? "").trim();
-    run(addPlayer({ code: g("code").toUpperCase(), name: g("name"), instagram: g("ig").replace(/^@/, ""), phone: g("phone"), clubggId: g("clubgg"), rakebackPct: Number(g("pct")), status: "active", notes: g("notes"), ...(g("group") && g("group") !== "daily" ? { group: g("group") as PlayerGroup } : {}) }),
+    run(addPlayer({ code: g("code").toUpperCase(), name: g("name"), instagram: g("ig").replace(/^@/, ""), phone: g("phone"), clubggId: g("clubgg"), rakebackPct: Number(g("pct")), status: "active", notes: g("notes") }),
       "Player added", () => setAdding(false));
   };
 
@@ -74,7 +73,6 @@ export default function Players() {
             <Field label="Phone"><input name="phone" className="input" type="tel" /></Field>
             <Field label="ClubGG Name"><input name="clubgg" className="input" /></Field>
             <Field label="Rakeback %"><input name="pct" className="input" type="number" min={0} max={100} step="0.5" required defaultValue={db.settings.defaultRakeback} readOnly={role !== "admin"} title={role !== "admin" ? "Only an admin can set a different rate" : ""} /></Field>
-            <Field label="Group (credit list)"><select name="group" className="input" defaultValue="daily">{PLAYER_GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
             <Field label="Notes" span><textarea name="notes" className="input" rows={2} /></Field>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary">Save player</button></div>
             <div className="col-span-2"><ErrorText text={err} /></div>

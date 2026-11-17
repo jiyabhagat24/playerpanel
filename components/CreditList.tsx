@@ -20,12 +20,21 @@ export default function CreditList() {
     const s = calc && db.settlements.find((x) => x.calcId === calc.id && x.settledAt);
     return !!s && s.settledAt! < end;
   };
-  const rows = db.players.filter((p) => !p.deletedAt).map((p) => {
-    const mine = db.credits.filter((c) => c.playerId === p.id && c.status === "approved" && c.date <= day);
-    return { p, has: mine.length > 0, owed: sumMoney(mine.filter((c) => !cleared(c)).map((c) => c.amount)) };
-  }).filter((r) => r.has).sort((a, b) => a.p.code.localeCompare(b.p.code, undefined, { numeric: true }));
+  // One row per person per group. A credit to a typed name (agent, in-house, "Club expense") is not a player, so no
+  // weekly settlement clears it: it stays pending until an admin deletes it.
+  const byKey = new Map<string, { key: string; name: string; group: string; first: string; owed: number }>();
+  for (const c of db.credits.filter((c) => c.status === "approved" && c.date <= day)) {
+    const g = c.group ?? "daily";
+    const name = c.playerId ? db.players.find((p) => p.id === c.playerId)?.name ?? "Unknown player" : c.holderName ?? "—";
+    const key = g + "|" + (c.playerId || "name:" + name.trim().toLowerCase());
+    const r = byKey.get(key) ?? { key, name, group: g, first: c.createdAt, owed: 0 };
+    if (c.createdAt < r.first) r.first = c.createdAt;
+    if (!(c.playerId && cleared(c))) r.owed = sumMoney([r.owed, c.amount]);
+    byKey.set(key, r);
+  }
+  const rows = [...byKey.values()].sort((a, b) => a.first.localeCompare(b.first));
   const groups = PLAYER_GROUPS.map(([g, label]) => {
-    const list = rows.filter((r) => (r.p.group ?? "daily") === g);
+    const list = rows.filter((r) => r.group === g);
     return { g, label, list, total: sumMoney(list.map((r) => r.owed)) };
   });
   const total = sumMoney(rows.map((r) => r.owed));
@@ -33,7 +42,7 @@ export default function CreditList() {
 
 
   return (
-    <Card title={title} sub={`Pending credit per player at the close of this day · ${rows.length} players · ${inr(total)} in total`}
+    <Card title={title} sub={`Pending credit per person at the close of this day · ${rows.length} people · ${inr(total)} in total`}
       actions={<input type="date" className="input !w-auto" value={day} max={bizDay()} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Credit list day" />}>
       {!rows.length ? <p className="text-mute py-6 text-center">No credits given up to this day.</p> : (
         <div className="grid gap-4 md:grid-cols-2">
@@ -46,9 +55,9 @@ export default function CreditList() {
               {x.list.length ? (
                 <ol className="space-y-0.5">
                   {x.list.map((r, i) => (
-                    <li key={r.p.id} className="flex items-baseline gap-2 py-1 border-t border-line/40 first:border-0">
+                    <li key={r.key} className="flex items-baseline gap-2 py-1 border-t border-line/40 first:border-0">
                       <span className="w-6 text-right text-mute tabular-nums text-xs">{i + 1}.</span>
-                      <span className="flex-1 truncate">{r.p.name}</span>
+                      <span className="flex-1 truncate">{r.name}</span>
                       <span className={`tabular-nums font-semibold ${r.owed > 0 ? "" : "text-mute font-normal"}`}>{inr(r.owed)}</span>
                     </li>))}
                 </ol>

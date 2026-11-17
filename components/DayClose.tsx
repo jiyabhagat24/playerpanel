@@ -110,7 +110,7 @@ export function DayClose() {
         </Card>
         <Card title="Credit list till day end" sub={`${credits.length} credits · ${inr(creditPending)} pending`} pad={false}>
           <Table head={["Date", "Player", "Amount", "Reason", "Status"]} empty="No credits till this day."
-            rows={credits.map(({ c, cleared }) => [c.date, <span key="n" className="font-medium">{who(c.playerId)}</span>, inr(c.amount), c.reason, cleared ? <Badge key="s" tone="green">Settled</Badge> : <Badge key="s" tone="amber">Pending</Badge>])} />
+            rows={credits.map(({ c, cleared }) => [c.date, <span key="n" className="font-medium">{c.playerId ? who(c.playerId) : c.holderName}</span>, inr(c.amount), c.reason, cleared ? <Badge key="s" tone="green">Settled</Badge> : <Badge key="s" tone="amber">Pending</Badge>])} />
         </Card>
         <Card title="Collection that day" sub={`${collected.length + routed.length} entries · ${inr(collection)}`} pad={false}>
           <Table head={["When", "Player", "Type", "Amount"]} empty="No collection on this day."

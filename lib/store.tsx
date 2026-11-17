@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { DB, Calc, Payment, Player, LedgerType, Role, Ticket, Permission } from "./types";
+import type { DB, Calc, Payment, Player, PlayerGroup, LedgerType, Role, Ticket, Permission } from "./types";
 import { seed, emptyDB } from "./seed";
 import { supabase } from "./supabase";
 import { loadAll, syncChanges } from "./remote";
@@ -31,7 +31,7 @@ interface Ctx {
   decidePayment: (id: string, action: "verify" | "reject" | "review" | "flag_proof", reason: string) => Res;
   addMerchantTxn: (x: { accountId: string; utr: string; amount: number; ts: string }) => Res;
   setRake: (playerId: string, weekStart: string, rake: number) => Res;
-  addCredit: (x: { playerId: string; amount: number; date: string; reason: string; notes: string }) => Res;
+  addCredit: (x: { playerId: string; holderName?: string; group?: PlayerGroup; amount: number; date: string; reason: string; notes: string }) => Res;
   calculateWeek: (weekStart: string, playerId?: string) => Res;
   advanceCalc: (id: string, to: "under_review" | "approved" | "settled") => Res;
   advanceWeek: (weekStart: string, to: "under_review" | "approved" | "settled") => Res;
@@ -199,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       // Contact details: record what changed (old → new) in the audit log.
-      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG Name"], ["payoutUpi", "payout UPI"], ["notes", "notes"], ["group", "group"]];
+      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG Name"], ["payoutUpi", "payout UPI"], ["notes", "notes"]];
       const diff = F.filter(([k]) => k in patch && String(patch[k] ?? "") !== String(pl[k] ?? ""));
       if (diff.length) A(n, "player.details", id, "edited", diff.map(([k, l]) => `${l}: ${pl[k] || "—"}`).join("; "), diff.map(([k, l]) => `${l}: ${patch[k] || "—"}`).join("; "), reason);
       Object.assign(pl, patch);
@@ -279,14 +279,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addCredit: (x) => mutate("credits", (n) => {
       if (!(x.amount > 0)) return "Credit must be greater than 0.";
       if (!x.reason.trim()) return "A reason is required.";
-      const wk = n.calcs.find((c) => c.playerId === x.playerId && x.date >= c.weekStart && x.date <= c.weekEnd && ["approved", "settled"].includes(c.status));
+      const holder = (x.holderName ?? "").trim();
+      if (!x.playerId && !holder) return "Choose a player or type a name.";
+      if (holder.length > 60) return "Name must be 60 characters or fewer.";
+      const wk = x.playerId && n.calcs.find((c) => c.playerId === x.playerId && x.date >= c.weekStart && x.date <= c.weekEnd && ["approved", "settled"].includes(c.status));
       if (wk) return "That week's settlement is already approved. Record an adjustment instead.";
-      const cr = { id: uid(), playerId: x.playerId, amount: x.amount, date: x.date, reason: x.reason, status: "approved" as const, approvedBy: n.currentAdminId, notes: x.notes, createdAt: nowIso() };
+      const cr = { id: uid(), playerId: x.playerId, ...(x.playerId ? {} : { holderName: holder }), group: x.group ?? "daily", amount: x.amount, date: x.date, reason: x.reason, status: "approved" as const, approvedBy: n.currentAdminId, notes: x.notes, createdAt: nowIso() };
       n.credits.unshift(cr);
       // Gross rakeback is untouched: the credit is a separate record that reduces only the Monday payable.
-      L(n, x.playerId, "credit", x.amount, cr.id, x.reason);
-      A(n, "credit", cr.id, "issued", "", inr(x.amount), x.reason);
-      n.calcs.filter((c) => c.playerId === x.playerId && x.date >= c.weekStart && x.date <= c.weekEnd).forEach((c) => refreshCalc(n, c));
+      L(n, x.playerId || null, "credit", x.amount, cr.id, x.playerId ? x.reason : `${holder}: ${x.reason}`);
+      A(n, "credit", cr.id, "issued", "", inr(x.amount) + (x.playerId ? "" : " to " + holder), x.reason);
+      if (x.playerId) n.calcs.filter((c) => c.playerId === x.playerId && x.date >= c.weekStart && x.date <= c.weekEnd).forEach((c) => refreshCalc(n, c));
     }),
 
     calculateWeek: (weekStart, playerId) => mutate("rake", (n) => {

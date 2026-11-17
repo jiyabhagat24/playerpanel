@@ -10,7 +10,7 @@ export type PlayerGroup = "daily" | "high_stakes" | "agent" | "in_house";
 export const PLAYER_GROUPS: [PlayerGroup, string][] = [["daily", "Daily Grinders"], ["high_stakes", "High Stakes"], ["agent", "Agents"], ["in_house", "In-House Players"]];
 export interface Player {
   id: string; code: string; name: string; instagram: string; phone: string; clubggId: string;
-  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string; group?: PlayerGroup;
+  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string;
 }
 export interface PaymentAccount { id: string; name: string; identifier: string; status: "active" | "disabled" }
 /** Authorized merchant/bank record: the source of truth for verification. */
@@ -25,6 +25,8 @@ export interface RakeRecord { id: string; playerId: string; weekStart: string; w
 export interface Credit {
   id: string; playerId: string; amount: number; date: string; reason: string;
   status: "pending" | "approved" | "rejected"; approvedBy: string | null; notes: string; createdAt: string;
+  /** Credit list section. A credit with no playerId goes to holderName (an agent, "Club expense"...), not a player. */
+  group?: PlayerGroup; holderName?: string;
 }
 export interface Calc {
   id: string; playerId: string; weekStart: string; weekEnd: string; rake: number; pct: number;
