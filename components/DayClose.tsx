@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Badge, Card, Stat, Table } from "./ui";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { addDays, bizDay, bizDayEnd, dt, inr, label } from "@/lib/format";
+import { addDays, bizDay, bizDayEnd, dt, inr, label, abc } from "@/lib/format";
 import { money, sumMoney } from "@/lib/calc";
 
 interface Cashout { id: string; player_id: string | null; display_name: string; amount: number; status: "open" | "hold" | "cancelled"; created_at: string }
@@ -89,7 +89,7 @@ export function DayClose() {
           <input type="date" className="input !w-auto" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Day" />
           <button className="btn !px-2" aria-label="Next day" disabled={day >= today} onClick={() => setDay(addDays(day, 1))}><ChevronRight size={14} /></button>
           <button className="btn" onClick={() => setDay(today)}>Today</button>
-          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{db.players.filter((p) => !p.deletedAt).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{abc(db.players.filter((p) => !p.deletedAt)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>}>
         <div className="p-4">
           <p className="text-xs text-mute mb-3">{dayLabel}{day === today ? " (today, still open)" : ""} · {player === "all" ? "All players" : who(player)}{!loaded ? " · Loading…" : ""}{err ? " · " + err : ""}</p>

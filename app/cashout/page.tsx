@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { money, sumMoney } from "@/lib/calc";
 import { PROOF_BUCKET, supabase } from "@/lib/supabase";
-import { ago, dt, inr } from "@/lib/format";
+import { ago, dt, inr, abc } from "@/lib/format";
 
 interface Cashout { id: string; player_id: string | null; display_name: string; clubgg_username: string | null; upi_id: string; amount: number; status: "open" | "hold" | "cancelled"; note: string | null; created_at: string }
 interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin"; amount: number; from_player_id: string | null; reference: string | null; proof_path: string | null; created_by: string | null; created_at: string; voided_at: string | null; void_reason: string | null }
@@ -149,7 +149,7 @@ export default function CashoutPage() {
       {adding && (
         <Overlay title="Add cashout" onClose={() => setAdding(false)} wide>
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); addCashout(new FormData(e.currentTarget)); }}>
-            <Field label="Player (optional)"><select name="player" className="input"><option value="">Not a registered player</option>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
+            <Field label="Player (optional)"><select name="player" className="input"><option value="">Not a registered player</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
             <Field label="Name (if no player)"><input name="name" className="input" /></Field>
             <Field label="ClubGG username"><input name="clubgg" className="input" /></Field>
             <Field label="UPI ID"><input name="upi" className="input font-mono" required /></Field>
@@ -166,7 +166,7 @@ export default function CashoutPage() {
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); addPayment(payFor, new FormData(e.currentTarget)); }}>
             <Field label="Type"><select name="kind" className="input"><option value="payout">We paid this player</option><option value="buyin">Another player paid this UPI (buy-in)</option></select></Field>
             <Field label="Amount (₹)"><input name="amount" type="number" min="1" max={left} step="0.01" defaultValue={left} className="input" required /></Field>
-            <Field label="Paying player (for buy-in)"><select name="from" className="input"><option value="">—</option>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
+            <Field label="Paying player (for buy-in)"><select name="from" className="input"><option value="">—</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
             <Field label="UTR / reference (optional)"><input name="ref" className="input font-mono" /></Field>
             <Field label="Screenshot (optional)" span><input name="proof" type="file" accept="image/png,image/jpeg,image/webp" className="input !py-1" /></Field>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setPayFor(null)}>Cancel</button><button className="btn btn-primary" disabled={busy}>Record payment</button></div>

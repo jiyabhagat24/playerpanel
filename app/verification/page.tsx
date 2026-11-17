@@ -6,7 +6,7 @@ import { PaymentDrawer } from "@/components/PaymentDrawer";
 import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { checkPayment } from "@/lib/logic";
-import { ago, dt, inr, mask } from "@/lib/format";
+import { ago, dt, inr, mask, abc } from "@/lib/format";
 
 export default function Verification() {
   const { db, allowed, addMerchantTxn } = useStore();
@@ -57,7 +57,7 @@ export default function Verification() {
             run(addMerchantTxn({ accountId: String(f.get("a")), utr: String(f.get("u")), amount: Number(f.get("m")), ts: new Date(String(f.get("t"))).toISOString() }), "Merchant record saved", () => setAdding(false)); }}>
             <Field label="UTR" span><input name="u" className="input font-mono" required minLength={6} /></Field>
             <Field label="Amount (₹)"><input name="m" type="number" min="1" step="0.01" className="input" required /></Field>
-            <Field label="Account"><select name="a" className="input">{db.accounts.map((a) => <option key={a.id} value={a.id}>{a.identifier}</option>)}</select></Field>
+            <Field label="Account"><select name="a" className="input">{abc(db.accounts).map((a) => <option key={a.id} value={a.id}>{a.identifier}</option>)}</select></Field>
             <Field label="Time (IST)" span><input name="t" type="datetime-local" defaultValue={local} className="input" required /></Field>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary">Save</button></div>
             <div className="col-span-2"><ErrorText text={err} /></div>

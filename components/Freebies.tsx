@@ -6,7 +6,7 @@ import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
-import { bizDay, dt, inr, label } from "@/lib/format";
+import { bizDay, dt, inr, label, abc } from "@/lib/format";
 
 interface Bonus { id: string; player_id: string; kind: "rakeback" | "freebie" | "other"; amount: number; note: string | null; given_by: string | null; given_at: string; voided_at: string | null; void_reason: string | null }
 const TONE = { rakeback: "violet", freebie: "green", other: "gray" } as const;
@@ -63,7 +63,7 @@ export function Freebies() {
         actions={<button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Record bonus</button>}>
         <div className="flex flex-wrap gap-2 p-3">
           <select className="input !w-auto" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type"><option value="all">All types</option><option value="rakeback">Rakeback</option><option value="freebie">Freebie</option><option value="other">Other</option></select>
-          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
         </div>
         <ErrorText text={err} />
         <Table head={["When", "Player", "Type", "Amount", "Note", "Given by", "", ""]} empty={loaded ? "Nothing recorded yet." : "Loading…"}
@@ -74,7 +74,7 @@ export function Freebies() {
       {adding && (
         <Overlay title="Record rakeback / freebie" onClose={() => setAdding(false)}>
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); add(new FormData(e.currentTarget)); }}>
-            <Field label="Player" span><select name="player" className="input" required>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
+            <Field label="Player" span><select name="player" className="input" required>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
             <Field label="Type"><select name="kind" className="input"><option value="freebie">Freebie</option><option value="rakeback">Rakeback</option><option value="other">Other</option></select></Field>
             <Field label="Amount (₹)"><input name="amount" type="number" min="1" step="0.01" className="input" required /></Field>
             <Field label="Note" span><input name="note" className="input" placeholder="Optional" /></Field>

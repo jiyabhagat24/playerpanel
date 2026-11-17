@@ -36,3 +36,9 @@ export const bizDay = (t: string | number | Date = Date.now()) => new Date(new D
 export const bizDayStart = () => new Date(`${bizDay()}T12:00:00+05:30`).toISOString();
 /** ISO timestamp of the moment a panel day (YYYY-MM-DD) closes: 12 PM IST the next day. */
 export const bizDayEnd = (day: string) => new Date(`${addDays(day, 1)}T12:00:00+05:30`).toISOString();
+
+/** A to Z for dropdowns: people/accounts by name, [value, label] pairs by label, plain strings by themselves. */
+export const abc = <T,>(xs: readonly T[]): T[] => {
+  const key = (x: T) => (typeof x === "string" ? label(x) : Array.isArray(x) ? String(x[1]) : String((x as { name?: string }).name ?? ""));
+  return [...xs].sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base", numeric: true }));
+};

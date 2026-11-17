@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 import { Toaster, toast as sonner } from "sonner";
 import CommandPalette from "./CommandPalette";
 import { useStore } from "@/lib/store";
-import { label } from "@/lib/format";
+import { label, abc } from "@/lib/format";
 import DayClock from "./DayClock";
 import { checkPayment } from "@/lib/logic";
 import { supabase } from "@/lib/supabase";
@@ -107,8 +107,8 @@ export default function Shell({ children }: { children: ReactNode }) {
           ) : (<>
             <label className="label">Acting as (demo roles)</label>
             <select className="input" value={me.id} onChange={(e) => setAdmin(e.target.value)}>
-              <optgroup label="Team">{db.admins.filter((a) => a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name} · {label(a.role)}</option>)}</optgroup>
-              <optgroup label="Players (see their screen)">{db.players.filter((p) => !p.deletedAt).map((p) => <option key={p.id} value={"player:" + p.id}>{p.name} · Player</option>)}</optgroup>
+              <optgroup label="Team">{abc(db.admins.filter((a) => a.status === "active")).map((a) => <option key={a.id} value={a.id}>{a.name} · {label(a.role)}</option>)}</optgroup>
+              <optgroup label="Players (see their screen)">{abc(db.players.filter((p) => !p.deletedAt)).map((p) => <option key={p.id} value={"player:" + p.id}>{p.name} · Player</option>)}</optgroup>
             </select></>)}
         </div>
        </div>

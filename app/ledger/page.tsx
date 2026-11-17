@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Badge, Card, PageHeader, Table } from "@/components/ui";
 import { useStore } from "@/lib/store";
-import { dt, inr, label } from "@/lib/format";
+import { dt, inr, label, abc } from "@/lib/format";
 
 const TONE: Record<string, string> = { deposit: "blue", verified_payment: "green", credit: "amber", rake: "gray", gross_rakeback: "violet", settlement: "green", adjustment: "red" };
 
@@ -16,8 +16,8 @@ export default function Ledger() {
       <PageHeader title="All Transactions" desc="Append-only record of every financial movement. Entries are never edited; corrections are new adjustment entries." />
       <Card pad={false}>
         <div className="flex flex-wrap gap-2 p-3">
-          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{db.players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <select className="input !w-auto" value={type} onChange={(e) => setType(e.target.value)} aria-label="Type"><option value="all">All types</option>{Object.keys(TONE).map((t) => <option key={t} value={t}>{label(t)}</option>)}</select>
+          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <select className="input !w-auto" value={type} onChange={(e) => setType(e.target.value)} aria-label="Type"><option value="all">All types</option>{abc(Object.keys(TONE)).map((t) => <option key={t} value={t}>{label(t)}</option>)}</select>
           <input type="date" className="input !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From" />
           <input type="date" className="input !w-auto" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To" />
         </div>

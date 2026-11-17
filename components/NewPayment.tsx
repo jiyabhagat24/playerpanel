@@ -1,4 +1,5 @@
 "use client";
+import { abc } from "@/lib/format";
 import { useState } from "react";
 import { ErrorText, Field, Overlay, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
@@ -31,8 +32,8 @@ export function NewPayment({ onClose }: { onClose: () => void }) {
   return (
     <Overlay title="New payment" onClose={onClose} wide>
       <form onSubmit={(e) => { e.preventDefault(); submit(e.currentTarget); }} className="grid grid-cols-2 gap-3">
-        <Field label="Player"><select name="player" className="input" required>{db.players.filter((p) => p.status === "active").map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
-        <Field label="Payment account"><select name="account" className="input">{db.accounts.filter((a) => a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
+        <Field label="Player"><select name="player" className="input" required>{abc(db.players.filter((p) => p.status === "active")).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
+        <Field label="Payment account"><select name="account" className="input">{abc(db.accounts.filter((a) => a.status === "active")).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
         <Field label="Amount (₹)"><input name="amount" type="number" min="1" step="0.01" className="input" required /></Field>
         <Field label="UTR / reference"><input name="utr" className="input font-mono" required minLength={6} maxLength={40} /></Field>
         <Field label="Payment time (IST)"><input name="ts" type="datetime-local" defaultValue={local} className="input" required /></Field>

@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, FileImage } from "lucide-react";
 import { Badge, ErrorText, Overlay, Status, useAct } from "./ui";
 import { useStore } from "@/lib/store";
 import { checkPayment } from "@/lib/logic";
-import { dt, inr } from "@/lib/format";
+import { dt, inr, abc } from "@/lib/format";
 import { useProofUrl } from "./useProof";
 import { PROOF_BUCKET, supabase } from "@/lib/supabase";
 import { parseReceipt, toOcrImage } from "@/lib/ocr";
@@ -119,7 +119,7 @@ function DetailsForm({ p, canAct }: { p: Payment; canAct: boolean }) {
           run(fillPaymentDetails(p.id, { accountId: f.a, amount: Number(f.m), utr: f.u, paymentTs: new Date(f.t).toISOString() }), "Details saved and checked"); }}>
           <label><span className="label">Amount (₹)</span><input type="number" min="1" step="0.01" className="input" value={f.m} onChange={set("m")} required /></label>
           <label><span className="label">UTR / reference</span><input className="input font-mono" value={f.u} onChange={set("u")} required minLength={6} maxLength={40} /></label>
-          <label><span className="label">Payment account</span><select className="input" value={f.a} onChange={set("a")} required>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label><span className="label">Payment account</span><select className="input" value={f.a} onChange={set("a")} required>{abc(accounts).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label><span className="label">Time on screenshot (IST)</span><input type="datetime-local" className="input" value={f.t} onChange={set("t")} required /></label>
           <div className="col-span-2 flex gap-2 items-center">
             <button className="btn btn-primary">Save and check</button>

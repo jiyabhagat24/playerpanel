@@ -6,7 +6,7 @@ import { PaymentDrawer } from "@/components/PaymentDrawer";
 import { NewPayment } from "@/components/NewPayment";
 import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
-import { dt, inr, label, mask } from "@/lib/format";
+import { dt, inr, label, mask, abc } from "@/lib/format";
 
 export default function Payments() {
   const { db, allowed } = useStore();
@@ -19,7 +19,7 @@ export default function Payments() {
       <Card pad={false}>
         <div className="flex flex-wrap gap-2 p-3">
           <div className="relative flex-1 min-w-[200px]"><Search size={14} className="absolute left-2.5 top-2.5 text-mute" /><input className="input !pl-8" placeholder="Search player, payment ID or UTR" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search payments" /></div>
-          <select className="input !w-auto" value={st} onChange={(e) => setSt(e.target.value)} aria-label="Status"><option value="all">All statuses</option>{["pending", "under_review", "verified", "rejected", "duplicate", "mismatch"].map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>
+          <select className="input !w-auto" value={st} onChange={(e) => setSt(e.target.value)} aria-label="Status"><option value="all">All statuses</option>{abc(["pending", "under_review", "verified", "rejected", "duplicate", "mismatch"]).map((s) => <option key={s} value={s}>{label(s)}</option>)}</select>
         </div>
         <Table head={["Payment", "Player", "Amount", "Account", "UTR", "Time", "Proof", "Status", "Verified by", ""]} empty="No payments match."
           rows={rows.map((p) => [

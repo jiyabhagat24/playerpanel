@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Forward, ImagePlus, Landmark, Pin, PinOff, Send, Undo2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { dt } from "@/lib/format";
+import { dt, abc } from "@/lib/format";
 import { useProofUrl } from "./useProof";
 import { Confirm, Overlay } from "./ui";
 
@@ -167,7 +167,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
       <div className="flex gap-2 mt-2">
         {as === "staff" ? (<>
           <select className="input" value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Payment account to send">
-            <option value="">Send a payment UPI…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.identifier}</option>)}</select>
+            <option value="">Send a payment UPI…</option>{abc(accounts).map((a) => <option key={a.id} value={a.id}>{a.name} · {a.identifier}</option>)}</select>
           <button className="btn" type="button" disabled={busy || !acct} onClick={staffUpi}><Landmark size={14} />Send</button>
         </>) : (<>
           <input className="input" placeholder="Your UPI ID for payouts (name@bank)" value={upi} onChange={(e) => setUpi(e.target.value)} aria-label="Your UPI ID" />
@@ -181,7 +181,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
       {fwd && (
         <Overlay title="Forward message" onClose={() => setFwd(null)}>
           <p className="text-mute mb-2 text-xs">{fwd.kind === "image" ? "Screenshot" : (fwd.kind === "upi" ? "UPI " : "") + fwd.body}</p>
-          <select className="input" value={fwdTo} onChange={(e) => setFwdTo(e.target.value)} aria-label="Send to player"><option value="">Choose a player…</option>{db.players.filter((x) => x.id !== playerId && !x.deletedAt && x.status === "active").map((x) => <option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select>
+          <select className="input" value={fwdTo} onChange={(e) => setFwdTo(e.target.value)} aria-label="Send to player"><option value="">Choose a player…</option>{abc(db.players.filter((x) => x.id !== playerId && !x.deletedAt && x.status === "active")).map((x) => <option key={x.id} value={x.id}>{x.name} · {x.code}</option>)}</select>
           <div className="flex justify-end gap-2 mt-4"><button type="button" className="btn" onClick={() => setFwd(null)}>Cancel</button><button type="button" className="btn btn-primary" disabled={!fwdTo || busy} onClick={forward}>Forward</button></div>
         </Overlay>
       )}

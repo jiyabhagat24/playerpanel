@@ -167,6 +167,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     requestAccess: async (p) => {
       const { data: { user } } = await supabase!.auth.getUser();
       if (!user) return "Not signed in.";
+      if (!p.instagram.trim()) return "Instagram username is required.";
+      if (!p.clubggId.trim()) return "ClubGG Name is required.";
       const ins = await supabase!.from("player_signups").insert({ auth_user_id: user.id, email: user.email, name: p.name, instagram_username: p.instagram, phone: p.phone || null, clubgg_id: p.clubggId || null });
       if (ins.error && ins.error.code !== "23505") return "Could not file your request: " + ins.error.message;
       await hydrate(); return null;

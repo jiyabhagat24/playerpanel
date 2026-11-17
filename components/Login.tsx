@@ -70,11 +70,11 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
     {head("Request access", "This Google account isn't linked yet. Tell us who you are and our team will approve it.")}
     <form className="grid gap-4" onSubmit={request}>
       <label><span className="label">Full name</span><input className={inp} value={f.name} onChange={set("name")} required maxLength={80} autoComplete="name" /></label>
-      <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={40} placeholder="@yourhandle" /></label>
       <div className="grid grid-cols-2 gap-3">
-        <label><span className="label">Phone <span className="opacity-70">(optional)</span></span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
-        <label><span className="label">ClubGG Name <span className="opacity-70">(optional)</span></span><input className={inp} value={f.clubgg} onChange={set("clubgg")} maxLength={40} /></label>
+        <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={41} placeholder="@yourhandle" /></label>
+        <label><span className="label">ClubGG Name</span><input className={inp} value={f.clubgg} onChange={set("clubgg")} required maxLength={40} placeholder="Your name on ClubGG" /></label>
       </div>
+      <label><span className="label">Phone <span className="opacity-70">(optional)</span></span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
       <Err />
       <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>
     </form></>);

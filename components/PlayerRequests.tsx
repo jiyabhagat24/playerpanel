@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, Confirm, Status, Table } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { ago } from "@/lib/format";
+import { ago, abc } from "@/lib/format";
 
 interface Req { id: string; email: string; name: string; instagram_username: string; phone: string | null; clubgg_id: string | null; status: string; reject_reason: string | null; created_at: string }
 
@@ -54,7 +54,7 @@ export function PlayerRequests() {
           rows={pending.map((r) => [
             <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.clubgg_id || "—", r.email, ago(r.created_at),
             <select key="l" className="input !w-auto" value={link[r.id] ?? guess(r)} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">
-              <option value="">Create new player</option>{unlinked.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}{p.deletedAt ? " (deleted, restores their data)" : ""}</option>)}</select>,
+              <option value="">Create new player</option>{abc(unlinked).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}{p.deletedAt ? " (deleted, restores their data)" : ""}</option>)}</select>,
             <span key="a" className="flex gap-1"><button className="btn btn-primary" disabled={busy} onClick={() => approve(r)}>Approve</button><button className="btn btn-danger" onClick={() => { setReason(""); setRej(r); }}>Reject</button></span>])} />
       </Card>
       {done.length > 0 && <div className="mt-4"><Card title="Reviewed requests" pad={false}>
