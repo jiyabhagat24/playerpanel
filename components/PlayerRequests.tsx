@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Card, Confirm, Status, Table } from "@/components/ui";
+import { Card, Confirm, Status, Table, useOnDataChange } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { ago, abc } from "@/lib/format";
@@ -21,7 +21,16 @@ export function PlayerRequests() {
     const { data, error } = await supabase.from("player_signups").select("*").order("created_at", { ascending: false }).limit(200);
     if (error) setErr(error.message); else setRows((data ?? []) as Req[]);
   }, []);
-  useEffect(() => { load(); }, [load]);
+  // Stay in step with the sidebar badge: reload when its count changes, every 15s while visible, and on returning to the tab.
+  const { pendingSignups } = useStore();
+  useEffect(() => { load(); }, [load, pendingSignups]);
+  useOnDataChange(load);
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) load(); };
+    const t = setInterval(tick, 15000);
+    window.addEventListener("focus", tick); document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(t); window.removeEventListener("focus", tick); document.removeEventListener("visibilitychange", tick); };
+  }, [load]);
 
   if (!live || !allowed("manage_players")) return null;
 

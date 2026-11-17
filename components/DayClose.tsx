@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Badge, Card, Stat, Table } from "./ui";
+import { Badge, Card, Stat, Table, useOnDataChange } from "./ui";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { addDays, bizDay, bizDayEnd, dt, inr, label, abc } from "@/lib/format";
@@ -36,6 +36,7 @@ export function DayClose() {
     setBonuses((c.data ?? []).map((x) => ({ ...x, amount: Number(x.amount) })) as Bonus[]);
     setLoaded(true);
   }, []);
+  useOnDataChange(load);
   useEffect(() => { if (!live) return; load(); const t = setInterval(() => { if (!document.hidden) load(); }, 30000); return () => clearInterval(t); }, [live, load]);
 
   if (!live || !allowed("support")) return null;

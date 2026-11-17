@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
-import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, Stat, Table } from "./ui";
+import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, Stat, Table, useOnDataChange } from "./ui";
 import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { sumMoney } from "@/lib/calc";
@@ -27,6 +27,7 @@ export function Freebies() {
     setLoaded(true);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useOnDataChange(load);
 
   if (!live) return <Card title="Freebies & bonuses"><Empty text="Available once the app is connected to Supabase." /></Card>;
   if (!allowed("support")) return null;

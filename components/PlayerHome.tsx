@@ -1,7 +1,7 @@
 "use client";
 import { Moon, Pencil, Sun } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Card, PageHeader, Stat, Status, Table } from "./ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Card, PageHeader, Stat, Status, Table, useOnDataChange } from "./ui";
 import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
@@ -27,7 +27,9 @@ export default function PlayerHome() {
   const credits = sumMoney(db.credits.map((c) => c.amount));
   const accounts = db.accounts.filter((a) => a.status === "active");
   const [bonuses, setBonuses] = useState<{ id: string; kind: string; amount: number; note: string | null; given_at: string }[]>([]);
-  useEffect(() => { supabase?.from("bonuses").select("id,kind,amount,note,given_at").order("given_at", { ascending: false }).then(({ data }) => setBonuses((data ?? []).map((b) => ({ ...b, amount: Number(b.amount) })))); }, []);
+  const loadBonuses = useCallback(() => { supabase?.from("bonuses").select("id,kind,amount,note,given_at").order("given_at", { ascending: false }).then(({ data }) => setBonuses((data ?? []).map((b) => ({ ...b, amount: Number(b.amount) })))); }, []);
+  useEffect(() => { loadBonuses(); }, [loadBonuses]);
+  useOnDataChange(loadBonuses);
   const bonusTotal = sumMoney(bonuses.map((b) => b.amount));
 
   return (

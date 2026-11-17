@@ -80,6 +80,11 @@ export const Field = ({ label: l, children, span }: { label: string; children: R
   <label className={span ? "col-span-2" : ""}><span className="label">{l}</span>{children}</label>
 );
 
+/** Re-run a screen's own loader whenever anything changes in the database (fired by the live listener in Shell). */
+export function useOnDataChange(fn: () => void) {
+  useEffect(() => { window.addEventListener("data-changed", fn); return () => window.removeEventListener("data-changed", fn); }, [fn]);
+}
+
 /** Runs an action, shows the toast on success or an inline error on failure. */
 export function useAct() {
   const { notify } = useStore();

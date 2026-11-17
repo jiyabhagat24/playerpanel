@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { Copy, Plus } from "lucide-react";
-import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, PageHeader, Stat, Table } from "@/components/ui";
+import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, PageHeader, Stat, Table, useOnDataChange } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { money, sumMoney } from "@/lib/calc";
@@ -31,6 +31,7 @@ export default function CashoutPage() {
     setPays((b.data ?? []).map((p) => ({ ...p, amount: Number(p.amount) })) as Pay[]);
     setLoaded(true);
   }, []);
+  useOnDataChange(load);
 
   // Live: Supabase pushes every change; the 30s refresh is only a safety net.
   useEffect(() => {

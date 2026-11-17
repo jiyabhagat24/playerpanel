@@ -35,7 +35,9 @@ export function TodaySummary() {
         bonuses: sum(bon.data),
       });
     };
-    load(); const t = setInterval(load, 30000); return () => clearInterval(t);
+    load(); const t = setInterval(load, 30000);
+    window.addEventListener("data-changed", load);
+    return () => { clearInterval(t); window.removeEventListener("data-changed", load); };
   }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!live || !allowed("admin")) return null;

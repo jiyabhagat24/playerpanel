@@ -43,19 +43,24 @@ export default function Shell({ children }: { children: ReactNode }) {
   // Pick up payments queued from chat screenshots. ponytail: polling; Supabase Realtime if 30s feels slow.
   useEffect(() => { if (!live || auth !== "ready") return; const t = setInterval(() => { if (!document.hidden) refresh(); }, 30000); return () => clearInterval(t); }, [live, auth, refresh]);
 
-  // Live counts: Supabase pushes message and payment changes; the timer is only a safety net.
+  // Live panel: Supabase pushes every change to every table (supabase/realtime-all.sql). Any change reloads the panel's
+  // data and tells self-loading screens ("data-changed"), batched over 500 ms. Chat has its own instant listeners.
+  // Row-level security still decides who receives which change. The timers stay as a safety net.
+  // ponytail: full reload per change burst; fine at this club's size, switch to per-table patches if it ever feels slow.
   useEffect(() => {
-    if (!live || auth !== "ready" || !supabase || !allowed("support")) return;
+    if (!live || auth !== "ready" || !supabase) return;
+    const staff = allowed("support");
     let t: ReturnType<typeof setTimeout> | undefined;
     const waiting = async () => { const { data } = await supabase!.rpc("chat_waiting_count"); if (typeof data === "number") setChatWaiting(data); };
-    waiting();
-    const ch = supabase.channel("nav-badges")
-      .on("postgres_changes", { event: "*", schema: "public", table: "player_messages" }, waiting)
-      .on("postgres_changes", { event: "*", schema: "public", table: "payments" }, () => { clearTimeout(t); t = setTimeout(refresh, 600); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "player_signups" }, () => { clearTimeout(t); t = setTimeout(refresh, 600); })
+    if (staff) waiting();
+    const ch = supabase.channel("panel-live")
+      .on("postgres_changes", { event: "*", schema: "public" }, (e) => {
+        if (e.table === "player_messages") { if (staff) waiting(); return; }
+        clearTimeout(t); t = setTimeout(() => { refresh(); window.dispatchEvent(new Event("data-changed")); }, 500);
+      })
       .subscribe();
-    const iv = setInterval(waiting, 30000);
-    return () => { clearTimeout(t); clearInterval(iv); supabase!.removeChannel(ch); };
+    const iv = staff ? setInterval(waiting, 30000) : undefined;
+    return () => { clearTimeout(t); if (iv) clearInterval(iv); supabase!.removeChannel(ch); };
   }, [live, auth, allowed, refresh]);
   const queue = db.payments.filter((p) => ["pending", "under_review", "mismatch", "duplicate"].includes(p.status)).length;
   const current = NAV.find((n) => (n.href === "/" ? path === "/" : path === n.href || path.startsWith(n.href + "/")));
