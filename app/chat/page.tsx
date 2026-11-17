@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { Chat, type Msg } from "@/components/Chat";
 import ChatName from "@/components/ChatName";
@@ -45,15 +45,15 @@ export default function ChatPage() {
           <div className="flex-1 min-w-[220px]"><div className="font-semibold">Choose the name players will see</div><p className="text-mute text-xs">Players never see your real name. You set this once; after that only an admin can change it in Settings. Until then you show as 7deuce team.</p></div>
           <ChatName a={meRow} editable />
         </div>)}
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <Card pad={false}>
+      <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] [&>*]:min-w-0">
+        <div className={cur ? "hidden lg:block" : ""}><Card pad={false}>
           <div className="p-3 relative"><Search size={14} className="absolute left-5 top-5.5 text-mute" style={{ top: 22 }} /><input className="input !pl-8" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>
-          <div className="max-h-[560px] overflow-y-auto">
+          <div className="max-h-[60dvh] lg:max-h-[560px] overflow-y-auto overflow-x-hidden">
             {players.length === 0 && <Empty text="No players." />}
             {players.map((p) => {
               const l = last[p.id]; const waiting = l?.sender_role === "player";
               return (
-                <button key={p.id} onClick={() => setSel(p.id)} className={`w-full text-left px-3 py-2.5 border-t border-line hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.3))] ${sel === p.id ? "bg-brand/15" : ""}`}>
+                <button key={p.id} onClick={() => setSel(p.id)} className={`w-full min-w-0 text-left px-4 py-3 border-t border-line hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.3))] ${sel === p.id ? "bg-brand/15" : ""}`}>
                   <div className="flex items-center justify-between gap-2"><span className="font-medium truncate">{p.name}</span>{waiting && <Badge tone="amber">Reply</Badge>}</div>
                   <div className="text-xs text-mute truncate">{l ? (l.kind === "image" ? "📷 Screenshot" : l.kind === "upi" ? "UPI " + l.body : l.body) : "No messages"}{l ? " · " + ago(l.created_at) : ""}</div>
                   {!p.hasLogin && <div className="text-[11px] text-mute">No login yet, they can&apos;t see messages</div>}
@@ -61,10 +61,12 @@ export default function ChatPage() {
               );
             })}
           </div>
-        </Card>
+        </Card></div>
+        <div className={cur ? "" : "hidden lg:block"}>
+        {cur && <button className="lg:hidden mb-3 inline-flex items-center gap-1.5 h-10 px-1 text-[15px] font-semibold text-brand" onClick={() => setSel(null)}><ArrowLeft size={18} aria-hidden />All chats</button>}
         <Card title={cur ? cur.name : "Select a player"} sub={cur ? `${cur.code} · @${cur.instagram}${cur.payoutUpi ? " · payout UPI " + cur.payoutUpi : ""}` : undefined}>
           {cur ? <Chat key={cur.id} playerId={cur.id} as="staff" /> : <Empty text="Pick a player on the left to open the conversation." />}
-        </Card>
+        </Card></div>
       </div>
     </>
   );

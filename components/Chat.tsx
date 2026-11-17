@@ -109,7 +109,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   const copy =(v: string) => navigator.clipboard?.writeText(v).then(() => notify("Copied"));
 
   return (
-    <div className="flex flex-col h-full min-h-[420px]">
+    <div className="flex flex-col h-full min-w-0 lg:min-h-[420px]">
       {pinned.length > 0 && (
         <div className="mb-2 glass-chip rounded-2xl p-2 space-y-1" aria-label="Pinned messages">
           {pinned.map((m) => (
@@ -119,7 +119,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
           ))}
         </div>
       )}
-      <div className="flex-1 overflow-y-auto space-y-2 p-3 bg-[rgb(var(--panel2)/.35)] rounded-2xl" style={{ maxHeight: 420 }}>
+      <div className="flex-1 overflow-y-auto overflow-x-hidden space-y-2 p-3 bg-[rgb(var(--panel2)/.35)] rounded-2xl max-h-[calc(100dvh-330px)] min-h-[260px] lg:max-h-[420px]">
         {msgs.length === 0 && <p className="text-center text-mute py-8">No messages yet.</p>}
         {msgs.map((m) => {
           const mine = m.sender_role === as;
