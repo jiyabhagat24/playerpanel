@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "7deuce", statusBarStyle: "black-translucent" },
   icons: { apple: "/pwa-icon/180" },
 };
-export const viewport = { themeColor: "#06110d" };
+export const viewport = { themeColor: "#06110d", width: "device-width", initialScale: 1, viewportFit: "cover" as const };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

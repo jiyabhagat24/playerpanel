@@ -36,13 +36,13 @@ export default function PlayerHome() {
 
   return (
     <div className="min-h-screen">
-      <header className="glass-strong sticky top-2 z-20 mx-2 mt-2 h-14 rounded-full flex items-center justify-between px-4 lg:px-6">
+      <header className="glass-strong sticky z-20 mx-2 h-14 rounded-full flex items-center justify-between gap-2 pl-4 pr-2 lg:px-6" style={{ top: "calc(var(--sat) + 8px)", marginTop: "calc(var(--sat) + 8px)" }}>
         <div className="flex items-center gap-2.5"><img src="/logo.svg" alt="7deuce" className="h-8 w-auto" /><span className="text-mute">· My account</span></div>
         <div className="flex items-center gap-2"><span className="text-mute hidden sm:inline">{me.name}</span>
           <button className="btn !px-2" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={15} /> : <Moon size={15} />}</button>
           {live ? <button className="btn" onClick={signOut}>Sign out</button> : <button className="btn" onClick={() => setAdmin("")}>Back to team view</button>}</div>
       </header>
-      <main className="p-4 lg:p-6 max-w-5xl mx-auto">
+      <main className="p-4 lg:p-6 max-w-5xl mx-auto" style={{ paddingBottom: "calc(var(--sab) + 24px)" }}>
         <PageHeader title={p ? p.name : "My account"} desc={p ? `${p.code} · ClubGG name: ${p.clubggId || "—"} · Joined ${d(p.createdAt)}` : ""} />
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
           <Stat label="Rakeback %" value={(p?.rakebackPct ?? 0) + "%"} hint="Your share of the rake" />

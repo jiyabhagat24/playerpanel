@@ -31,6 +31,15 @@ const NAV = [
   { href: "/settings", name: "Settings", icon: Settings, group: "Admin" },
 ];
 
+/** Phone tab bar: the four most-used pages plus "More" (opens the full menu). */
+const TABS: { label: string; href?: string; icon: typeof Users; badge?: string }[] = [
+  { label: "Home", href: "/", icon: LayoutDashboard },
+  { label: "Players", href: "/players", icon: Users, badge: "requests" },
+  { label: "Chat", href: "/chat", icon: MessageSquare, badge: "chat" },
+  { label: "Verify", href: "/verification", icon: ShieldCheck, badge: "queue" },
+  { label: "More", icon: Menu },
+];
+
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed, myPlayerId, pendingSignups } = useStore();
@@ -78,7 +87,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen lg:flex">
       {open && <div className="fade fixed inset-0 z-30 bg-[rgb(6_17_13/.35)] backdrop-blur-[4px] lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
-      <aside className={`fixed lg:sticky top-0 z-40 h-screen w-[284px] shrink-0 p-2 lg:p-3 transition-transform duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${open ? "" : "-translate-x-[105%] lg:translate-x-0"}`}>
+      <aside className={`side-sheet fixed lg:sticky top-0 z-40 h-[100dvh] lg:h-screen w-[284px] shrink-0 p-2 lg:p-3 transition-transform duration-200 ease-[cubic-bezier(.23,1,.32,1)] ${open ? "" : "-translate-x-[105%] lg:translate-x-0"}`}>
        <div className="glass-strong h-full rounded-[28px] flex flex-col overflow-hidden">
         <div className="flex items-center gap-2.5 px-5 h-16">
           <img src="/logo.svg" alt="7deuce" width={120} height={30} className="h-[30px] w-auto" />
@@ -120,17 +129,32 @@ export default function Shell({ children }: { children: ReactNode }) {
        </div>
       </aside>
       <div className="flex-1 min-w-0">
-        {/* Desktop has no top bar. On phones a slim bar keeps the button that opens the sidebar. */}
-        <header className="glass-strong lg:hidden sticky top-2 z-20 mx-2 mt-2 h-14 rounded-full flex items-center gap-3 pl-2 pr-4">
-          <button className="btn !h-10 !w-10 !px-0" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu size={16} /></button>
-          <span className="font-display font-semibold truncate">{current?.name ?? ""}</span>
-          <img src="/logo.svg" alt="7deuce" width={88} height={22} className="h-[22px] w-auto ml-auto" />
+        {/* Phones: a slim top bar (clear of the notch) and an app-style tab bar at the bottom. Desktop keeps the sidebar. */}
+        <header className="glass-strong lg:hidden sticky z-20 mx-2 h-14 rounded-full flex items-center gap-3 pl-5 pr-3" style={{ top: "calc(var(--sat) + 8px)", marginTop: "calc(var(--sat) + 8px)" }}>
+          <span className="font-display font-semibold text-[17px] truncate">{current?.name ?? ""}</span>
+          <button className="ml-auto h-10 w-10 grid place-items-center rounded-full text-mute hover:text-ink" aria-label="Search pages and players" onClick={() => window.dispatchEvent(new Event("open-palette"))}><Search size={18} /></button>
+          <img src="/logo.svg" alt="7deuce" width={88} height={22} className="h-[22px] w-auto" />
         </header>
-        <main className="px-4 py-5 lg:pl-5 lg:pr-8 lg:py-8 max-w-[1320px]" key={path}>
+        <main className="px-4 pt-5 pb-32 lg:pl-5 lg:pr-8 lg:py-8 max-w-[1320px]" key={path}>
           {ready ? children : <div className="space-y-4" aria-busy="true" aria-label="Loading"><div className="skeleton h-8 w-56" /><div className="grid gap-4 grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-24" />)}</div><div className="skeleton h-72" /></div>}
         </main>
       </div>
-      <Toaster position="bottom-center" theme={dark ? "dark" : "light"} toastOptions={{ className: "glass-strong !rounded-full !border-[rgb(var(--rim)/var(--rim-a))] !bg-[rgb(var(--glass)/var(--glass-strong-a))] !text-ink !font-sans !text-[13.5px] !px-5" }} />
+      <Toaster position="bottom-center" mobileOffset={{ bottom: "calc(var(--sab) + 84px)" }} theme={dark ? "dark" : "light"} toastOptions={{ className: "glass-strong !rounded-full !border-[rgb(var(--rim)/var(--rim-a))] !bg-[rgb(var(--glass)/var(--glass-strong-a))] !text-ink !font-sans !text-[13.5px] !px-5" }} />
+      <nav aria-label="Quick navigation" className="lg:hidden fixed inset-x-2 z-30 glass-strong rounded-[26px] grid grid-cols-5" style={{ bottom: "calc(var(--sab) + 8px)" }}>
+        {TABS.map((t) => {
+          const n = t.href ? NAV.find((x) => x.href === t.href)! : null;
+          const active = n ? n === current : open || !TABS.some((x) => x.href && NAV.find((y) => y.href === x.href) === current);
+          const count = t.badge === "queue" ? queue : t.badge === "chat" ? chatWaiting : t.badge === "requests" ? pendingSignups : 0;
+          const Icon = t.icon;
+          const inner = (<>
+            <span className="relative"><Icon size={21} strokeWidth={active ? 2.3 : 1.8} aria-hidden />
+              {count > 0 && <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 grid place-items-center rounded-full bg-orange-500 text-white text-[10.5px] font-bold tabular-nums">{count > 99 ? "99+" : count}</span>}</span>
+            <span className="text-[10.5px] font-semibold leading-none">{t.label}</span></>);
+          const cls = `h-[62px] flex flex-col items-center justify-center gap-1.5 transition-colors ${active ? "text-brand" : "text-mute"}`;
+          return n ? <Link key={t.label} href={n.href} className={cls} aria-current={active ? "page" : undefined} aria-label={count ? `${t.label}, ${count} new` : t.label}>{inner}</Link>
+            : <button key={t.label} className={cls} onClick={() => setOpen(true)} aria-label="More pages" aria-expanded={open}>{inner}</button>;
+        })}
+      </nav>
       <CommandPalette pages={NAV} />
       {ready && <NotifyGate who="team" />}
     </div>

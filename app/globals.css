@@ -57,3 +57,24 @@ main > *{animation:rise .26s var(--ease) both}
 /* Reduced transparency (or no blur support): solid surfaces, same layout. */
 @media (prefers-reduced-transparency:reduce){.glass,.card,.glass-strong,.glass-chip,.btn:not(.btn-primary),.th{background:rgb(var(--panel));-webkit-backdrop-filter:none;backdrop-filter:none}body,.glass-backdrop{background-image:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.card,.glass-strong,.th{background:rgb(var(--panel))}}
+
+/* Phones. Safe areas keep content clear of the iPhone notch and home bar when installed (viewport-fit=cover).
+   16px text in fields stops iPhone zooming in on tap. No sideways page scroll. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html,body{overflow-x:hidden}
+@media (max-width:1023px){
+  .input,select.input,textarea.input,input,select,textarea{font-size:16px}
+  .btn{min-height:40px}
+}
+.pt-safe{padding-top:calc(var(--sat) + 8px)}
+.pb-safe{padding-bottom:calc(var(--sab) + 8px)}
+@media (max-width:1023px){aside.side-sheet{padding-top:calc(var(--sat) + 8px);padding-bottom:calc(var(--sab) + 8px)}}
+/* Phone bottom sheets slide up; a small grab handle shows they can be dismissed. */
+@keyframes sheet-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:639px){.sheet{animation:sheet-up .26s var(--ease) both}.sheet::before{content:"";display:block;width:38px;height:4px;border-radius:99px;margin:8px auto 0;background:rgb(var(--mute)/.45)}}
+/* Phone sheets: nearly solid (glass behind a form is hard to read) and one field per row. */
+@media (max-width:639px){
+  .sheet{background:rgb(var(--panel)/.97)}
+  .sheet .grid-cols-2,.sheet .sm\:grid-cols-2{grid-template-columns:minmax(0,1fr)}
+  .sheet .col-span-2{grid-column:auto}
+}

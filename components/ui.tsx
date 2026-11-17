@@ -39,7 +39,7 @@ export const Card = ({ title, sub, actions, children, pad = true }: { title?: st
 export const Stat = ({ label: l, value, hint, tone }: { label: string; value: ReactNode; hint?: string; tone?: string }) => (
   <div className="card p-5 flex flex-col">
     <div className="eyebrow">{l}</div>
-    <div className={`font-display text-[28px] leading-none font-semibold mt-3 tracking-[-0.02em] tabular-nums ${tone ?? ""}`}>{value}</div>
+    <div className={`font-display text-[clamp(18px,5.4vw,28px)] lg:text-[28px] leading-none font-semibold mt-3 tracking-[-0.02em] tabular-nums whitespace-nowrap ${tone ?? ""}`}>{value}</div>
     {hint && <div className="text-mute text-xs mt-auto pt-2">{hint}</div>}
   </div>
 );
@@ -50,14 +50,32 @@ export const Empty = ({ text }: { text: string }) => text.startsWith("Loading")
 export function Table({ head, rows, empty = "No records." }: { head: string[]; rows: ReactNode[][]; empty?: string }) {
   const [body] = useAutoAnimate<HTMLTableSectionElement>({ duration: 180 });
   if (!rows.length) return <Empty text={empty} />;
-  return (
-    <div className="overflow-auto max-h-[70vh] -mx-px">
+  // Columns with no heading hold buttons (View, Delete…): on phones they go to the bottom of each card.
+  const actionCol = head.map((h) => !h.trim());
+  const blank = (c: ReactNode) => c === "" || c === null || c === undefined || c === false;
+  return (<>
+    {/* Phones: each row is a card. Title = first column, then labelled lines, buttons at the bottom. */}
+    <ul className="md:hidden divide-y divide-line/50">
+      {rows.map((r, i) => {
+        const actions = r.filter((c, j) => j > 0 && actionCol[j] && !blank(c));
+        return (
+          <li key={i} className="px-4 py-3.5">
+            <div className="font-semibold text-[15px] leading-snug break-words">{r[0]}</div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2">
+              {r.map((c, j) => (j === 0 || actionCol[j] || blank(c)) ? null : (
+                <div key={j} className="min-w-0"><dt className="text-[11px] uppercase tracking-[.06em] text-mute">{head[j]}</dt><dd className="text-[14px] tabular-nums break-words">{c}</dd></div>))}
+            </dl>
+            {actions.length > 0 && <div className="mt-3 flex flex-wrap justify-end gap-2">{actions.map((c, k) => <span key={k}>{c}</span>)}</div>}
+          </li>);
+      })}
+    </ul>
+    <div className="hidden md:block overflow-auto max-h-[70vh] -mx-px">
       <table className="w-full">
         <thead><tr>{head.map((h, i) => <th key={i} className="th">{h}</th>)}</tr></thead>
         <tbody ref={body}>{rows.map((r, i) => <tr key={i} className="hover:bg-[rgb(var(--rim)/calc(var(--hi-a)*.35))] transition-colors">{r.map((c, j) => <td key={j} className="td">{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
-  );
+  </>);
 }
 
 export function Overlay({ title, onClose, children, wide, side }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; side?: boolean }) {
@@ -68,10 +86,10 @@ export function Overlay({ title, onClose, children, wide, side }: { title: strin
   if (typeof document === "undefined") return null;
   // Portal to <body>: glass surfaces (backdrop-filter) would otherwise trap this fixed layer inside the card that opened it.
   return createPortal(
-    <div className={`fade fixed inset-0 z-50 flex ${side ? "justify-end p-0 sm:p-3" : "items-center justify-center p-4"} bg-[rgb(6_17_13/.35)] backdrop-blur-[6px]`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={`rise glass-strong flex flex-col overflow-hidden ${side ? "h-full w-full max-w-[640px] sm:rounded-[28px]" : `rounded-[28px] max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"}`}`}>
+    <div className={`fade fixed inset-0 z-50 flex ${side ? "justify-end p-0 sm:p-3" : "items-end sm:items-center justify-center p-0 sm:p-4"} bg-[rgb(6_17_13/.35)] backdrop-blur-[6px]`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`rise glass-strong flex flex-col overflow-hidden ${side ? "h-full w-full max-w-[640px] sm:rounded-[28px]" : `sheet rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] sm:max-h-[90vh] w-full ${wide ? "sm:max-w-2xl" : "sm:max-w-md"}`}`}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-line/60"><h2 className="font-display font-semibold text-[17px] tracking-[-0.01em]">{title}</h2><button aria-label="Close" className="btn !w-9 !px-0" onClick={onClose} autoFocus><X size={14} /></button></div>
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain" style={{ paddingBottom: "calc(var(--sab) + 20px)" }}>{children}</div>
       </div>
     </div>, document.body);
 }
