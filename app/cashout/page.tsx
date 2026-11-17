@@ -9,7 +9,7 @@ import { PROOF_BUCKET, supabase } from "@/lib/supabase";
 import { ago, dt, inr, abc } from "@/lib/format";
 
 interface Cashout { id: string; player_id: string | null; display_name: string; clubgg_username: string | null; upi_id: string; amount: number; status: "open" | "hold" | "cancelled"; note: string | null; created_at: string }
-interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin"; amount: number; from_player_id: string | null; reference: string | null; proof_path: string | null; created_by: string | null; created_at: string; voided_at: string | null; void_reason: string | null }
+interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin"; amount: number; from_player_id: string | null; reference: string | null; proof_path: string | null; created_by: string | null; created_at: string; voided_at: string | null; void_reason: string | null; receiver_status?: "pending" | "confirmed" | "disputed" | null; receiver_note?: string | null }
 
 export default function CashoutPage() {
   const { db, live, allowed, role, notify } = useStore();
@@ -123,7 +123,9 @@ export default function CashoutPage() {
                   <td className="td tabular-nums">{inr(paid)}</td>
                   <td className="td tabular-nums font-semibold">{inr(pending)}
                     <div className="h-1.5 w-20 bg-panel2 rounded mt-1"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.min(100, (paid / c.amount) * 100)}%` }} /></div></td>
-                  <td className="td">{c.status === "cancelled" ? <Badge tone="gray">Cancelled</Badge> : done ? <Badge tone="green">Paid</Badge> : c.status === "hold" ? <Badge tone="violet">Hold</Badge> : <Badge tone="amber">Pending</Badge>}</td>
+                  <td className="td">{c.status === "cancelled" ? <Badge tone="gray">Cancelled</Badge> : done ? <Badge tone="green">Paid</Badge> : c.status === "hold" ? <Badge tone="violet">Hold</Badge> : <Badge tone="amber">Pending</Badge>}
+                    {pays.some((p) => p.cashout_id === c.id && !p.voided_at && p.receiver_status === "disputed") && <div className="mt-1"><Badge tone="red">Player says not received</Badge></div>}
+                    {pays.some((p) => p.cashout_id === c.id && !p.voided_at && p.receiver_status === "pending") && <div className="mt-1"><Badge tone="amber">Waiting for player to confirm</Badge></div>}</td>
                   <td className="td text-mute text-xs">{ago(c.created_at)}</td>
                   <td className="td"><span className="flex gap-1 flex-wrap">
                     {c.status !== "cancelled" && !done && <button className="btn btn-primary" onClick={() => { setErr(""); setPayFor(c); }}>Add payment</button>}
@@ -135,11 +137,14 @@ export default function CashoutPage() {
                 </tr>
                 {open === c.id && <tr><td colSpan={9} className="td bg-[rgb(var(--panel2)/.3)]">
                   {pays.filter((p) => p.cashout_id === c.id).length === 0 ? <span className="text-mute">No payments yet.</span> : (
-                    <Table head={["When", "Type", "Amount", "From", "Reference", "Screenshot", "By", "", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
+                    <Table head={["When", "Type", "Amount", "From", "Reference", "Receiver check", "Screenshot", "By", "", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
                       dt(p.created_at), p.kind === "payout" ? "We paid" : "Player buy-in", <span key="a" className={p.voided_at ? "line-through text-mute" : ""}>{inr(p.amount)}</span>,
                       p.kind === "buyin" ? who(p.from_player_id) : "—", p.reference || "—",
+                      p.receiver_status === "confirmed" ? <Badge key="r" tone="green">Confirmed by player</Badge>
+                        : p.receiver_status === "disputed" ? <span key="r"><Badge tone="red">Not received</Badge>{p.receiver_note && <div className="text-xs text-mute mt-1 whitespace-normal">"{p.receiver_note}"</div>}</span>
+                        : p.receiver_status === "pending" ? <Badge key="r" tone="amber">Waiting</Badge> : "—",
                       p.proof_path ? <button key="s" className="btn" onClick={() => viewProof(p.proof_path!)}>View</button> : "—",
-                      db.admins.find((a) => a.id === p.created_by)?.name ?? "—",
+                      db.admins.find((a) => a.id === p.created_by)?.name ?? (p.kind === "buyin" && !p.created_by ? "Player" : "—"),
                       p.voided_at ? <Badge key="v" tone="gray">Voided: {p.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(p); }}>Void</button> : "", <DeleteRecord key="x" table="cashout_payments" id={p.id} what="cashout payment" onDone={load} />])} />)}
                 </td></tr>}
               </Fragment>

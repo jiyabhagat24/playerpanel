@@ -44,6 +44,18 @@ export async function POST(req: Request) {
     const p = await player(r.player_id);
     to = p?.auth_user_id ? [p.auth_user_id] : [];
     note = { title: "Credit added", body: `${inr(r.amount)} credit was added to your account.`, url: "/" };
+  } else if (table === "cashout_payments" && r.kind === "buyin") {
+    // Player-to-player payment: ask the receiving player to confirm; if they say not received, alert the team.
+    const { data: co } = await sb.from("cashouts").select("player_id, display_name").eq("id", r.cashout_id).maybeSingle();
+    const from = r.from_player_id ? (await player(r.from_player_id))?.name ?? "A player" : "A player";
+    if (r.receiver_status === "pending" && co?.player_id) {
+      const rec = await player(co.player_id);
+      to = rec?.auth_user_id ? [rec.auth_user_id] : [];
+      note = { title: "Did you receive this payment?", body: `${from} says they paid you ${inr(r.amount)}. Tap to confirm.`, url: "/", tag: "transfer-" + r.id };
+    } else if (r.receiver_status === "disputed") {
+      to = await staffIds();
+      note = { title: "Not received", body: `${co?.display_name ?? "A player"} says ${inr(r.amount)} from ${from} never arrived${r.receiver_note ? `: "${clip(String(r.receiver_note), 60)}"` : ""}.`, url: "/cashout", tag: "dispute-" + r.id };
+    }
   } else if (table === "settlements" && r.settled_at) {
     const p = await player(r.player_id);
     to = p?.auth_user_id ? [p.auth_user_id] : [];

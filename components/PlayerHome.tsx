@@ -9,6 +9,7 @@ import { useOwedCtx } from "@/components/OwedProvider";
 import { Chat } from "./Chat";
 import { useUnreadChat } from "./useUnreadChat";
 import { PlayerDetailsForm } from "./PlayerDetailsForm";
+import PlayerTransfers from "./PlayerTransfers";
 import { d, dt, inr, label, mask, weekLabel } from "@/lib/format";
 
 /** Read-only view for the "player" role. Row-level security already limits the data to the player's own rows. */
@@ -62,6 +63,7 @@ export default function PlayerHome() {
             }} /> : (
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">{([["Name", p.name], ["Instagram", "@" + p.instagram], ["Phone", p.phone], ["ClubGG Name", p.clubggId], ["Payout UPI", p.payoutUpi ?? ""]] as const).map(([k, val]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-medium break-all">{val || "—"}</dd></div>)}</dl>)}
           </Card>}
+          {myPlayerId && <PlayerTransfers />}
           {myPlayerId && <div ref={chatRef} id="chat" className="scroll-mt-20"><Card title="Chat with us" sub="Send messages and screenshots, and share the UPI ID you want payouts sent to" actions={unread > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 text-orange-700 dark:text-orange-300 px-2.5 py-0.5 text-xs font-semibold" aria-live="polite"><span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />{unread} new</span>}>{live ? <Chat playerId={myPlayerId} as="player" /> : <p className="text-mute">Demo copy: chat works on the live site.</p>}</Card></div>}
           <Card title="Weekly rakeback" sub="Final = gross rakeback − credits taken that week ± adjustments" pad={false}>
             <Table head={["Week", "Rake", "Rate", "Gross", "Credits", "Final settlement", "Status"]} empty="No approved weeks yet."
