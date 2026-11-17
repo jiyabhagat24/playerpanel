@@ -22,7 +22,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" desc="Admins, roles, payment accounts and system settings." />
-      {!can && <p className="card p-3 mb-4 text-mute">Only a Super Admin can change these settings. You can view them.</p>}
+      {!can && <p className="card p-3 mb-4 text-mute">You can set your own chat name below (once). Roles, removing people, accounts and settings are changed by admins.</p>}
       <div className="space-y-4">
         <Card title="Team" sub="Players only ever see the chat name, never the real name. Blank shows as 7deuce team." pad={false}>
           <Table head={["Name", "Chat name (players see)", "Email", "Role", "Status", "Added", ""]} rows={db.admins.filter((a) => !a.removedAt).map((a) => [a.name, <ChatName key={"c" + a.id + (a.chatName ?? "")} a={a} editable={can || (a.id === me.id && !a.chatName)} />, a.email,
@@ -79,9 +79,9 @@ export default function Settings() {
             </form>
           </Card>
         </div>
-        <Card title="Audit log" sub="Who changed what, and why" pad={false}>
+        {<Card title="Audit log" sub={can ? "Who changed what, and why. Everyone's actions." : "Your own actions only. Admins see everyone's."} pad={false}>
           <Table head={["When", "Who", "Entity", "Action", "Old", "New", "Reason"]} empty="No audit entries yet." rows={db.audit.slice(0, 30).map((a) => [dt(a.at), db.admins.find((x) => x.id === a.actor)?.name, label(a.entity), a.action, a.oldValue || "—", a.newValue || "—", a.reason || "—"])} />
-        </Card>
+        </Card>}
       </div>
     </>
   );

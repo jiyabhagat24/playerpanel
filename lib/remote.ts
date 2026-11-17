@@ -101,8 +101,11 @@ export async function syncChanges(sb: SupabaseClient, prev: DB, next: DB) {
       const changed = sp.list(next).filter((x) => before.get(x.id) !== JSON.stringify(x));
       const fresh = sp.appendOnly ? changed.filter((x) => !before.has(x.id)) : changed;
       if (!fresh.length) return;
-      const { error } = await sb.from(sp.table).upsert(fresh.map((x) => sp.to(x, next)), { onConflict: "id" });
-      if (error) throw new Error(`${sp.table}: ${error.message}`);
+      // Append-only tables get a plain INSERT: any ON CONFLICT form needs read permission (tested), and employees may
+      // write audit entries they are not allowed to read. A duplicate (23505) only means a retry already saved it.
+      const rows = fresh.map((x) => sp.to(x, next));
+      const { error } = sp.appendOnly ? await sb.from(sp.table).insert(rows) : await sb.from(sp.table).upsert(rows, { onConflict: "id" });
+      if (error && !(sp.appendOnly && error.code === "23505")) throw new Error(`${sp.table}: ${error.message}`);
     }));
   }
   // verification log entries
