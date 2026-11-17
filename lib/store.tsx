@@ -199,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       // Contact details: record what changed (old → new) in the audit log.
-      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG ID"], ["payoutUpi", "payout UPI"], ["notes", "notes"]];
+      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG ID"], ["payoutUpi", "payout UPI"], ["notes", "notes"], ["group", "group"]];
       const diff = F.filter(([k]) => k in patch && String(patch[k] ?? "") !== String(pl[k] ?? ""));
       if (diff.length) A(n, "player.details", id, "edited", diff.map(([k, l]) => `${l}: ${pl[k] || "—"}`).join("; "), diff.map(([k, l]) => `${l}: ${patch[k] || "—"}`).join("; "), reason);
       Object.assign(pl, patch);

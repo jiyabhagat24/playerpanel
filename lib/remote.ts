@@ -20,8 +20,8 @@ const SPECS: Spec[] = [
     to: (a) => ({ id: a.id, name: a.name, email: a.email, role: a.role, status: a.status, created_at: a.createdAt }),
     from: (r) => ({ id: r.id, name: r.name, email: r.email, role: r.role, status: r.status, createdAt: r.created_at, removedAt: r.removed_at ?? null, chatName: r.chat_name ?? null }) },
   { table: "players", list: (d) => d.players,
-    to: (p) => ({ id: p.id, player_code: p.code, name: p.name, instagram_username: p.instagram, phone: p.phone || null, clubgg_id: p.clubggId || null, rakeback_percentage: p.rakebackPct, status: p.status, notes: p.notes || null, created_at: p.createdAt }),
-    from: (r) => ({ id: r.id, code: r.player_code, name: r.name, instagram: r.instagram_username, phone: s(r.phone), clubggId: s(r.clubgg_id), rakebackPct: n(r.rakeback_percentage), status: r.status, notes: s(r.notes), createdAt: r.created_at, hasLogin: !!r.auth_user_id, deletedAt: r.deleted_at ?? null, payoutUpi: s(r.payout_upi) }) },
+    to: (p) => ({ id: p.id, player_code: p.code, name: p.name, instagram_username: p.instagram, phone: p.phone || null, clubgg_id: p.clubggId || null, rakeback_percentage: p.rakebackPct, status: p.status, notes: p.notes || null, created_at: p.createdAt, payout_upi: p.payoutUpi || null, ...(p.group ? { player_group: p.group } : {}) }),
+    from: (r) => ({ id: r.id, code: r.player_code, name: r.name, instagram: r.instagram_username, phone: s(r.phone), clubggId: s(r.clubgg_id), rakebackPct: n(r.rakeback_percentage), status: r.status, notes: s(r.notes), createdAt: r.created_at, hasLogin: !!r.auth_user_id, deletedAt: r.deleted_at ?? null, payoutUpi: s(r.payout_upi), group: r.player_group ?? undefined }) },
   { table: "payment_accounts", list: (d) => d.accounts,
     to: (a) => ({ id: a.id, account_name: a.name, payment_identifier: a.identifier, status: a.status }),
     from: (r) => ({ id: r.id, name: r.account_name, identifier: r.payment_identifier, status: r.status }) },
@@ -116,7 +116,10 @@ export async function syncChanges(sb: SupabaseClient, prev: DB, next: DB) {
     if (error) throw new Error("payment_verification_logs: " + error.message);
   }
   if (JSON.stringify(prev.settings) !== JSON.stringify(next.settings)) {
-    const { error } = await sb.from("app_settings").update({ default_rakeback: next.settings.defaultRakeback, time_tolerance_min: next.settings.timeToleranceMin }).eq("id", 1);
+    // Upsert, not update: if the single settings row is missing, an update silently changes nothing and the value
+    // snaps back to the default on refresh. `.select()` makes a save blocked by permissions fail loudly too.
+    const { data, error } = await sb.from("app_settings").upsert({ id: 1, default_rakeback: next.settings.defaultRakeback, time_tolerance_min: next.settings.timeToleranceMin }, { onConflict: "id" }).select("id");
     if (error) throw new Error("app_settings: " + error.message);
+    if (!data?.length) throw new Error("app_settings: settings were not saved (no permission).");
   }
 }

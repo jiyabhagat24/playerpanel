@@ -6,9 +6,11 @@ export type Permission =
   | "credits" | "rake" | "settlement" | "support" | "admin";
 
 export interface Admin { id: string; name: string; email: string; role: "admin" | "employee"; status: "active" | "disabled"; createdAt: string; removedAt?: string | null; chatName?: string | null }
+export type PlayerGroup = "daily" | "high_stakes" | "agent" | "in_house";
+export const PLAYER_GROUPS: [PlayerGroup, string][] = [["daily", "Daily Grinders"], ["high_stakes", "High Stakes"], ["agent", "Agents"], ["in_house", "In-House Players"]];
 export interface Player {
   id: string; code: string; name: string; instagram: string; phone: string; clubggId: string;
-  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string;
+  rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string; group?: PlayerGroup;
 }
 export interface PaymentAccount { id: string; name: string; identifier: string; status: "active" | "disabled" }
 /** Authorized merchant/bank record: the source of truth for verification. */

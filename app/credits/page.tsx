@@ -5,6 +5,7 @@ import { Card, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } fr
 import { useStore } from "@/lib/store";
 import { bizDay } from "@/lib/format";
 import { DeleteRecord } from "@/components/DeleteRecord";
+import CreditList from "@/components/CreditList";
 import { d, inr } from "@/lib/format";
 
 export default function Credits() {
@@ -17,11 +18,14 @@ export default function Credits() {
     <>
       <PageHeader title="Credits" desc="Mid-week advances. They are recorded separately and deducted only from the Monday payable, never from gross rakeback."
         actions={allowed("credits") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Issue credit</button>} />
-      <Card pad={false}>
+      <div className="space-y-4">
+      <CreditList />
+      <Card title="All credits given" pad={false}>
         <Table head={["Player", "Amount", "Date", "Reason", "Approved by", "Status", "Notes", ""]} empty="No credits issued."
           rows={db.credits.map((c) => [<span key="n" className="font-medium">{db.players.find((p) => p.id === c.playerId)?.name}</span>, inr(c.amount), `${day(c.date)}, ${d(c.date)}`, c.reason,
             db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—", <DeleteRecord key="x" table="credits" id={c.id} what="credit" />])} />
       </Card>
+      </div>
       {adding && (
         <Overlay title="Issue credit" onClose={() => setAdding(false)}>
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
