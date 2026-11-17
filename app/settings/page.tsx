@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Card, Confirm, ErrorText, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
+import ChatName from "@/components/ChatName";
 import { PERMS, ROLE_DESC } from "@/lib/logic";
 import { dt, label } from "@/lib/format";
 import type { Role } from "@/lib/types";
@@ -23,8 +24,8 @@ export default function Settings() {
       <PageHeader title="Settings" desc="Admins, roles, payment accounts and system settings." />
       {!can && <p className="card p-3 mb-4 text-mute">Only a Super Admin can change these settings. You can view them.</p>}
       <div className="space-y-4">
-        <Card title="Team" pad={false}>
-          <Table head={["Name", "Email", "Role", "Status", "Added", ""]} rows={db.admins.filter((a) => !a.removedAt).map((a) => [a.name, a.email,
+        <Card title="Team" sub="Players only ever see the chat name, never the real name. Blank shows as 7deuce team." pad={false}>
+          <Table head={["Name", "Chat name (players see)", "Email", "Role", "Status", "Added", ""]} rows={db.admins.filter((a) => !a.removedAt).map((a) => [a.name, <ChatName key={"c" + a.id + (a.chatName ?? "")} a={a} editable={can || (a.id === me.id && !a.chatName)} />, a.email,
             can ? <select key="r" className="input !w-auto" value={a.role} aria-label="Role" onChange={(e) => run(updateAdmin(a.id, { role: e.target.value as "admin" | "employee" }), "Role updated")}>{STAFF_ROLES.map((r) => <option key={r} value={r}>{label(r)}</option>)}</select> : label(a.role),
             can ? <button key="s" className="btn" onClick={() => run(updateAdmin(a.id, { status: a.status === "active" ? "disabled" : "active" }), "Status updated")}>{a.status === "active" ? "Disable" : "Enable"}</button> : <Status key="s" s={a.status} />, dt(a.createdAt),
             can && live && a.email !== me.email ? <button key="d" className="btn !px-2 btn-danger" aria-label={`Remove ${a.name}`} title="Remove" onClick={() => setRm({ id: a.id, name: a.name })}><Trash2 size={14} /></button> : ""])} />

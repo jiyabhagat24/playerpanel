@@ -68,3 +68,6 @@ grant execute on function set_chat_name(text), unsend_message(uuid) to authentic
 select set_config('app.chat_admin', 'on', true);
 update player_messages m set sender_name = coalesce((select nullif(btrim(a.chat_name), '') from admins a where a.auth_user_id = m.sender_id limit 1), '7deuce team')
  where m.sender_role = 'staff';
+
+-- Make the API see the new functions immediately (fixes "Could not find the function ... in the schema cache").
+notify pgrst, 'reload schema';

@@ -1,36 +1,31 @@
 "use client";
 import { useState } from "react";
-import { UserRound } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
-import { ErrorText, Field, Overlay } from "./ui";
+import type { Admin } from "@/lib/types";
 
-/** A team member's chat-only name. Players never see real names; the database stamps this on every staff message. */
-export default function ChatName() {
-  const { me, refresh, notify } = useStore();
-  const [open, setOpen] = useState(false);
-  const [v, setV] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const current = me.chatName || "7deuce team";
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setErr("");
-    const { error } = await supabase!.rpc("set_chat_name", { p_name: v });
+/** Settings → Team: the dummy name players see for this team member, everywhere in chat (old messages too). */
+export default function ChatName({ a, editable }: { a: Admin; editable: boolean }) {
+  const { refresh, notify, live } = useStore();
+  const [v, setV] = useState(a.chatName ?? "");
+  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  if (!editable) return <span className={a.chatName ? "" : "text-mute"}>{a.chatName || "7deuce team"}</span>;
+  const save = async () => {
+    const n = v.trim();
+    if (n === (a.chatName ?? "")) return;
+    if (n.length < 2) { setErr("2 to 40 characters"); return; }
+    if (!live || !supabase) { setErr("Needs the live database"); return; }
+    setBusy(true); setErr("");
+    const { error } = await supabase.rpc("set_member_chat_name", { p_admin: a.id, p_name: n });
     setBusy(false);
-    if (error) { setErr(error.message.includes("set_chat_name") ? "Chat names need a quick database update first (supabase/chat-names-unsend.sql)." : error.message); return; }
-    setOpen(false); notify("Players now see you as " + v.trim()); refresh();
+    if (error) { setErr(error.message.includes("set_member_chat_name") ? "Run supabase/chat-names-settings.sql first" : error.message); return; }
+    notify(`Players now see ${a.name} as ${n}`); refresh();
   };
-  return (<>
-    <button className="btn" onClick={() => { setV(me.chatName ?? ""); setErr(""); setOpen(true); }} title="The name players see in chat">
-      <UserRound size={14} aria-hidden /><span className="text-mute">Players see you as</span><strong>{current}</strong>
-    </button>
-    {open && (
-      <Overlay title="Your chat name" onClose={() => setOpen(false)}>
-        <form onSubmit={save} className="grid gap-4">
-          <p className="text-mute">Players only ever see this name, never your real name. Your earlier messages switch to it too.</p>
-          <Field label="Chat name"><input className="input" value={v} onChange={(e) => setV(e.target.value)} maxLength={40} minLength={2} required autoFocus placeholder="e.g. Alex from 7deuce" /></Field>
-          <ErrorText text={err} />
-          <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setOpen(false)}>Cancel</button><button className="btn btn-primary" disabled={busy || v.trim().length < 2}>{busy ? "Saving…" : "Save name"}</button></div>
-        </form>
-      </Overlay>
-    )}
-  </>);
+  return (
+    <div className="min-w-[180px]">
+      <input className="input !h-8" value={v} maxLength={40} placeholder="7deuce team" aria-label={`Chat name for ${a.name}`} disabled={busy}
+        onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setV(a.chatName ?? ""); }} />
+      {err && <p role="alert" className="text-red-600 dark:text-red-400 text-[11px] mt-1">{err}</p>}
+    </div>
+  );
 }

@@ -124,6 +124,8 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
         {msgs.map((m) => {
           const mine = m.sender_role === as;
           const own = !!uid && m.sender_id === uid;
+          // The team speaks as one: any team member can unsend any team message; players only their own.
+          const canUnsend = own || (as === "staff" && m.sender_role === "staff");
           if (m.unsent_at) return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
               <div className="max-w-[80%] rounded-[20px] px-3.5 py-2 border border-dashed border-line text-mute italic text-[13px]">
@@ -138,7 +140,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
                   {m.pinned_at && <Pin size={11} aria-label="Pinned" />}
                   {canForward(m) && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label="Forward message" title="Forward" onClick={() => { setFwd(m); setFwdTo(""); }}><Forward size={12} /></button>}
                   {as === "staff" && <button type="button" className={`${canForward(m) ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}
-                  {own && <button type="button" className={`${as === "staff" ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label="Unsend message" title="Unsend" onClick={() => setUnsending(m)}><Undo2 size={12} /></button>}</div>
+                  {canUnsend && <button type="button" className={`${as === "staff" ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label="Unsend message" title="Unsend" onClick={() => setUnsending(m)}><Undo2 size={12} /></button>}</div>
                 {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
                 {m.kind === "upi" && (
                   <div><div className={`text-[11px] ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>

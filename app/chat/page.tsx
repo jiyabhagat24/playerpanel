@@ -9,7 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { ago } from "@/lib/format";
 
 export default function ChatPage() {
-  const { db, live, allowed } = useStore();
+  const { db, live, allowed, me } = useStore();
+  const meRow = db.admins.find((a) => a.id === me.id);
   const [sel, setSel] = useState<string | null>(null); const [q, setQ] = useState("");
   const [last, setLast] = useState<Record<string, Msg>>({});
 
@@ -37,7 +38,12 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." actions={<ChatName />} />
+      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." />
+      {meRow && !meRow.chatName && (
+        <div className="card p-4 mb-4 flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[220px]"><div className="font-semibold">Choose the name players will see</div><p className="text-mute text-xs">Players never see your real name. You set this once; after that only an admin can change it in Settings. Until then you show as 7deuce team.</p></div>
+          <ChatName a={meRow} editable />
+        </div>)}
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Card pad={false}>
           <div className="p-3 relative"><Search size={14} className="absolute left-5 top-5.5 text-mute" style={{ top: 22 }} /><input className="input !pl-8" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>
