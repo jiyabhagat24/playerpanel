@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { Chat, type Msg } from "@/components/Chat";
+import ChatName from "@/components/ChatName";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { ago } from "@/lib/format";
@@ -36,7 +37,7 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." />
+      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." actions={<ChatName />} />
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Card pad={false}>
           <div className="p-3 relative"><Search size={14} className="absolute left-5 top-5.5 text-mute" style={{ top: 22 }} /><input className="input !pl-8" placeholder="Search players" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>

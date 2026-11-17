@@ -20,7 +20,7 @@ export interface SignupProfile { name: string; instagram: string; phone: string;
 interface Ctx {
   live: boolean; auth: Auth; myPlayerId: string | null; pendingSignups: number; rejectReason: string;
   requestAccess: (p: SignupProfile) => Promise<string | null>; signInWithGoogle: () => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
-  db: DB; ready: boolean; me: { id: string; name: string; email: string; role: Role; status: "active" | "disabled"; createdAt: string }; role: Role;
+  db: DB; ready: boolean; me: { id: string; name: string; email: string; role: Role; status: "active" | "disabled"; createdAt: string; chatName?: string | null }; role: Role;
   allowed: (p: Permission) => boolean;
   toast: string; notify: (m: string) => void;
   resetDemo: () => void; setAdmin: (id: string) => void;

@@ -18,7 +18,6 @@ export default function PlayerHome() {
   useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
   useEffect(() => { if (!themeReady.current) { themeReady.current = true; return; } document.documentElement.classList.toggle("dark", dark); try { localStorage.setItem("ops-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
   const p = db.players.find((x) => x.id === myPlayerId);
-  const deposits = sumMoney(db.payments.filter((x) => x.status === "verified").map((x) => x.amount));
   const calcs = [...db.calcs].sort((a, b) => b.weekStart.localeCompare(a.weekStart));
   const settled = sumMoney(calcs.filter((c) => c.status === "settled").map((c) => owed.payoutOf(owed.finalFor(c), c.id)));
   const youOwe = myPlayerId ? owed.owedNow(myPlayerId) : 0;
@@ -41,7 +40,6 @@ export default function PlayerHome() {
         <PageHeader title={p ? p.name : "My account"} desc={p ? `${p.code} · ClubGG ${p.clubggId || "—"} · Joined ${d(p.createdAt)}` : ""} />
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
           <Stat label="Rakeback %" value={(p?.rakebackPct ?? 0) + "%"} hint="Your share of the rake" />
-          <Stat label="Verified deposits" value={inr(deposits)} hint="Money you added that we confirmed" />
           <Stat label="Credits taken" value={inr(credits)} hint="Advances you took" />
           <Stat label="Total paid out to you" value={inr(settled)} hint="Rakeback we have paid you" />
           <Stat label="You owe us" value={inr(youOwe)} tone={youOwe > 0 ? "text-red-600 dark:text-red-400" : ""} hint="Money you still owe us" />

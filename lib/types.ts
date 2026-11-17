@@ -5,7 +5,7 @@ export type Permission =
   | "verify_payment" | "create_payment" | "merchant_records" | "manage_players"
   | "credits" | "rake" | "settlement" | "support" | "admin";
 
-export interface Admin { id: string; name: string; email: string; role: "admin" | "employee"; status: "active" | "disabled"; createdAt: string; removedAt?: string | null }
+export interface Admin { id: string; name: string; email: string; role: "admin" | "employee"; status: "active" | "disabled"; createdAt: string; removedAt?: string | null; chatName?: string | null }
 export interface Player {
   id: string; code: string; name: string; instagram: string; phone: string; clubggId: string;
   rakebackPct: number; status: "active" | "inactive"; notes: string; createdAt: string; hasLogin?: boolean; deletedAt?: string | null; payoutUpi?: string;

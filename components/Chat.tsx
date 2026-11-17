@@ -1,13 +1,13 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Forward, ImagePlus, Landmark, Pin, PinOff, Send } from "lucide-react";
+import { Copy, Forward, ImagePlus, Landmark, Pin, PinOff, Send, Undo2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { dt } from "@/lib/format";
 import { useProofUrl } from "./useProof";
-import { Overlay } from "./ui";
+import { Confirm, Overlay } from "./ui";
 
-export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null; pinned_at?: string | null }
+export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null; pinned_at?: string | null; unsent_at?: string | null }
 const BUCKET = "chat-images";
 
 function Img({ path }: { path: string }) {
@@ -41,7 +41,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   }, [load, playerId]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
 
-  const name = as === "staff" ? me.name || "Staff" : player?.name ?? "Player";
+  const name = as === "staff" ? me.chatName || "7deuce team" : player?.name ?? "Player";
   const send = async (row: Partial<Msg>) => {
     setBusy(true); setErr("");
     const { error } = await supabase!.from("player_messages").insert({ player_id: playerId, sender_role: as, sender_name: name, ...row });
@@ -76,7 +76,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   };
   // Forward any message into another player's chat. A player's UPI goes as plain text so it never reads like our own payment instruction; a screenshot is copied into the target player's folder.
   const [fwd, setFwd] = useState<Msg | null>(null); const [fwdTo, setFwdTo] = useState("");
-  const canForward = (m: Msg) => as === "staff";
+  const canForward = (m: Msg) => as === "staff" && !m.unsent_at;
   const forward = async () => {
     if (!fwd || !fwdTo) return;
     setBusy(true);
@@ -98,7 +98,13 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     if (error) { setErr(error.message); return; }
     setErr(""); await load();
   };
-  const pinned = msgs.filter((m) => m.pinned_at).sort((a, b) => String(b.pinned_at).localeCompare(String(a.pinned_at)));
+  const [unsending, setUnsending] = useState<Msg | null>(null);
+  const unsend = async (m: Msg) => {
+    const { error } = await supabase!.rpc("unsend_message", { p_id: m.id });
+    if (error) return error.message;
+    setErr(""); load();
+  };
+  const pinned = msgs.filter((m) => m.pinned_at && !m.unsent_at).sort((a, b) => String(b.pinned_at).localeCompare(String(a.pinned_at)));
   const preview = (m: Msg) => (m.kind === "image" ? "Screenshot" : m.kind === "upi" ? "UPI " + m.body : m.body ?? "");
   const copy =(v: string) => navigator.clipboard?.writeText(v).then(() => notify("Copied"));
 
@@ -117,13 +123,22 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
         {msgs.length === 0 && <p className="text-center text-mute py-8">No messages yet.</p>}
         {msgs.map((m) => {
           const mine = m.sender_role === as;
+          const own = !!uid && m.sender_id === uid;
+          if (m.unsent_at) return (
+            <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
+              <div className="max-w-[80%] rounded-[20px] px-3.5 py-2 border border-dashed border-line text-mute italic text-[13px]">
+                <div className="text-[11px] not-italic mb-0.5">{m.sender_name} · {dt(m.created_at)}</div>
+                {own ? "You unsent a message" : "This message was unsent"}
+              </div>
+            </div>);
           return (
             <div key={m.id} className={`flex ${mine ? "justify-end" : ""}`}>
               <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 ${mine ? "bg-brand text-[rgb(var(--brand-ink))]" : "glass-chip"}`}>
                 <div className={`text-[11px] mb-0.5 flex items-center gap-1.5 ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`}>{m.sender_name} · {dt(m.created_at)}
                   {m.pinned_at && <Pin size={11} aria-label="Pinned" />}
                   {canForward(m) && <button type="button" className="ml-auto opacity-70 hover:opacity-100" aria-label="Forward message" title="Forward" onClick={() => { setFwd(m); setFwdTo(""); }}><Forward size={12} /></button>}
-                  {as === "staff" && <button type="button" className={`${canForward(m) ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}</div>
+                  {as === "staff" && <button type="button" className={`${canForward(m) ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label={m.pinned_at ? "Unpin message" : "Pin message"} title={m.pinned_at ? "Unpin" : "Pin"} onClick={() => pin(m)}>{m.pinned_at ? <PinOff size={12} /> : <Pin size={12} />}</button>}
+                  {own && <button type="button" className={`${as === "staff" ? "" : "ml-auto "}opacity-70 hover:opacity-100`} aria-label="Unsend message" title="Unsend" onClick={() => setUnsending(m)}><Undo2 size={12} /></button>}</div>
                 {m.kind === "image" && m.image_path && <Img path={m.image_path} />}
                 {m.kind === "upi" && (
                   <div><div className={`text-[11px] ${mine ? "text-[rgb(var(--brand-ink)/.7)]" : "text-mute"}`}>{m.sender_role === "staff" ? "Pay to this UPI" : "Send my payouts to this UPI"}</div>
@@ -165,6 +180,9 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
         </>)}
       </div>
       {err && <p role="alert" className="text-red-600 dark:text-red-400 text-xs mt-2">{err}</p>}
+      {unsending && <Confirm title="Unsend message?" danger confirm="Unsend"
+        body={<>It will be removed for everyone in this chat.{unsending.kind === "image" && unsending.sender_role === "player" ? " A screenshot already sent for payment checking stays in the verification queue." : ""}</>}
+        onClose={() => setUnsending(null)} onConfirm={() => { unsend(unsending).then((e) => { if (e) setErr(e); }); }} />}
       {fwd && (
         <Overlay title="Forward message" onClose={() => setFwd(null)}>
           <p className="text-mute mb-2 text-xs">{fwd.kind === "image" ? "Screenshot" : (fwd.kind === "upi" ? "UPI " : "") + fwd.body}</p>
