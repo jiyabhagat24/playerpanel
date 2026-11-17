@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { Chat, type Msg } from "@/components/Chat";
 import ChatName from "@/components/ChatName";
+import Broadcast from "@/components/Broadcast";
 import { useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { ago } from "@/lib/format";
@@ -38,7 +39,7 @@ export default function ChatPage() {
 
   return (
     <>
-      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." />
+      <PageHeader title="Chat" desc="Talk to each player, swap screenshots, send a payment UPI and receive their payout UPI." actions={<Broadcast />} />
       {meRow && !meRow.chatName && (
         <div className="card p-4 mb-4 flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[220px]"><div className="font-semibold">Choose the name players will see</div><p className="text-mute text-xs">Players never see your real name. You set this once; after that only an admin can change it in Settings. Until then you show as 7deuce team.</p></div>
