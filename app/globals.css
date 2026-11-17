@@ -61,7 +61,7 @@ main > *{animation:rise .26s var(--ease) both}
 /* Phones. Safe areas keep content clear of the iPhone notch and home bar when installed (viewport-fit=cover).
    16px text in fields stops iPhone zooming in on tap. No sideways page scroll. */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 @media (max-width:1023px){
   .input,select.input,textarea.input,input,select,textarea{font-size:16px}
   .btn{min-height:40px}
