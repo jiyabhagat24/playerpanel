@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Plus } from "lucide-react";
 import { Badge, Card, Empty, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { PaymentDrawer } from "@/components/PaymentDrawer";
 import { useStore } from "@/lib/store";
+import StatementImport from "@/components/StatementImport";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { checkPayment } from "@/lib/logic";
 import { ago, dt, inr, mask, abc } from "@/lib/format";
@@ -19,7 +20,7 @@ export default function Verification() {
   return (
     <>
       <PageHeader title="Verification" desc="Match each claim to an authorized merchant transaction. Screenshots are never proof on their own."
-        actions={allowed("merchant_records") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add merchant record</button>} />
+        actions={allowed("merchant_records") && <><StatementImport /><button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add merchant record</button></>} />
       <div className="grid gap-3 mb-6">
         {queue.length === 0 && <Card><Empty text="The verification queue is clear." /></Card>}
         {queue.map((p) => {

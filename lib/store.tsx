@@ -30,6 +30,8 @@ interface Ctx {
   fillPaymentDetails: (id: string, x: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
   decidePayment: (id: string, action: "verify" | "reject" | "review" | "flag_proof", reason: string) => Res;
   addMerchantTxn: (x: { accountId: string; utr: string; amount: number; ts: string }) => Res;
+  /** Statement upload: add the bank rows, then verify every waiting payment that now matches exactly. */
+  importStatement: (rows: { accountId: string; utr: string; amount: number; ts: string }[]) => Res & { added?: number; skipped?: number; verified?: string[] };
   setRake: (playerId: string, weekStart: string, rake: number) => Res;
   addCredit: (x: { playerId: string; holderName?: string; group?: PlayerGroup; amount: number; date: string; reason: string; notes: string }) => Res;
   calculateWeek: (weekStart: string, playerId?: string) => Res;
@@ -261,6 +263,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       p.log.unshift({ action: action === "verify" ? "verified" : action === "reject" ? "rejected" : "marked for review", adminId: n.currentAdminId, reason, ts: nowIso() });
       A(n, "payment", id, action, prev, p.status, reason);
     }),
+    importStatement: (rows) => {
+      let added = 0, skipped = 0; const verified: string[] = [];
+      const r = mutate("merchant_records", (n) => {
+        for (const x of rows) {
+          if (!(x.amount > 0) || !x.utr.trim() || n.merchant.some((t) => t.utr.toUpperCase() === x.utr.trim().toUpperCase())) { skipped++; continue; }
+          n.merchant.unshift({ id: uid(), accountId: x.accountId, utr: x.utr.trim(), amount: x.amount, ts: x.ts, usedBy: null }); added++;
+        }
+        if (added) A(n, "merchant_txn", "statement", "imported", "", `${added} bank rows`);
+        // Auto-verify only exact matches: same UTR, amount, account and time, nothing flagged.
+        if (allowed("verify_payment")) for (const p of n.payments.filter((y) => ["pending", "under_review", "mismatch"].includes(y.status))) {
+          const c = checkPayment(n, p);
+          if (!c.txn || c.flags.length) continue;
+          const prev = p.status;
+          p.status = "verified"; p.verifiedBy = n.currentAdminId; p.verifiedAt = nowIso(); c.txn.usedBy = p.id;
+          L(n, p.playerId, "deposit", p.amount, p.code, `Verified deposit · UTR ${p.utr}`);
+          p.log.unshift({ action: "verified (statement match)", adminId: n.currentAdminId, reason: "", ts: nowIso() });
+          A(n, "payment", p.id, "verify", prev, p.status, "Matched on uploaded statement");
+          verified.push(p.code);
+        }
+      });
+      return { ...r, added, skipped, verified };
+    },
     addMerchantTxn: (x) => mutate("merchant_records", (n) => {
       if (!(x.amount > 0)) return "Amount must be greater than 0.";
       if (n.merchant.some((t) => t.utr.toUpperCase() === x.utr.trim().toUpperCase())) return "This reference is already recorded.";
