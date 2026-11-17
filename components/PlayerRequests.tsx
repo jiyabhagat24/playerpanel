@@ -43,14 +43,14 @@ export function PlayerRequests() {
   const done = rows.filter((r) => r.status !== "pending");
   const DAY30 = 30 * 864e5;
   const unlinked = db.players.filter((p) => !p.hasLogin && (!p.deletedAt || Date.now() - new Date(p.deletedAt).getTime() < DAY30));
-  // Pre-select a recently deleted player whose ClubGG ID or Instagram matches the new request, so their old data is restored.
+  // Pre-select a recently deleted player whose ClubGG Name or Instagram matches the new request, so their old data is restored.
   const guess = (r: Req) => unlinked.find((p) => p.deletedAt && ((r.clubgg_id && p.clubggId === r.clubgg_id) || p.instagram.toLowerCase() === r.instagram_username.toLowerCase()))?.id ?? "";
 
   return (
     <div className="mb-4">
       {err && <p role="alert" className="text-red-600 dark:text-red-400 mb-3">{err}</p>}
       <Card title={`Waiting for approval (${pending.length})`} pad={false}>
-        <Table head={["Name", "Instagram", "Phone", "ClubGG ID", "Email", "Requested", "Link to existing player", ""]} empty="No requests waiting."
+        <Table head={["Name", "Instagram", "Phone", "ClubGG Name", "Email", "Requested", "Link to existing player", ""]} empty="No requests waiting."
           rows={pending.map((r) => [
             <span key="n" className="font-medium">{r.name}</span>, "@" + r.instagram_username, r.phone || "—", r.clubgg_id || "—", r.email, ago(r.created_at),
             <select key="l" className="input !w-auto" value={link[r.id] ?? guess(r)} onChange={(e) => setLink({ ...link, [r.id]: e.target.value })} aria-label="Link to existing player">

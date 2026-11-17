@@ -73,7 +73,7 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
       <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={40} placeholder="@yourhandle" /></label>
       <div className="grid grid-cols-2 gap-3">
         <label><span className="label">Phone <span className="opacity-70">(optional)</span></span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
-        <label><span className="label">ClubGG ID <span className="opacity-70">(optional)</span></span><input className={inp} value={f.clubgg} onChange={set("clubgg")} maxLength={40} /></label>
+        <label><span className="label">ClubGG Name <span className="opacity-70">(optional)</span></span><input className={inp} value={f.clubgg} onChange={set("clubgg")} maxLength={40} /></label>
       </div>
       <Err />
       <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>

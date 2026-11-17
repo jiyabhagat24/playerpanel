@@ -49,16 +49,16 @@ export default function Players() {
 
   return (
     <>
-      <PageHeader title="Players" desc="Onboarded players, their ClubGG IDs and individual rakeback rates." actions={allowed("manage_players") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add player</button>} />
+      <PageHeader title="Players" desc="Onboarded players, their ClubGG names and individual rakeback rates." actions={allowed("manage_players") && <button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add player</button>} />
       <PlayerRequests />
       <Card pad={false}>
         <div className="flex flex-wrap gap-2 p-3">
-          <div className="relative flex-1 min-w-[200px]"><Search size={14} className="absolute left-2.5 top-2.5 text-mute" /><input className="input !pl-8" placeholder="Search name, Instagram, phone, ClubGG ID" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>
+          <div className="relative flex-1 min-w-[200px]"><Search size={14} className="absolute left-2.5 top-2.5 text-mute" /><input className="input !pl-8" placeholder="Search name, Instagram, phone, ClubGG Name" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" /></div>
           <select className="input !w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
           <select className="input !w-auto" value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Rakeback %"><option value="all">Any rakeback %</option><option value="lt35">Under 35%</option><option value="35-45">35–45%</option><option value="gt45">Over 45%</option></select>
           <select className="input !w-auto" value={flag} onChange={(e) => setFlag(e.target.value)} aria-label="Quick filter"><option value="all">All players</option><option value="pay">Has pending payment</option><option value="credit">Has pending credit</option><option value="unsettled">Not settled this week</option><option value="settled">Settled this week</option></select>
         </div>
-        <Table head={["Player ID", "Player", "Instagram", "Phone", "ClubGG ID", "Rakeback %", "Status", "Week rake", "Credit", "Owes us", "Last activity", ""]}
+        <Table head={["Player ID", "Player", "Instagram", "Phone", "ClubGG Name", "Rakeback %", "Status", "Week rake", "Credit", "Owes us", "Last activity", ""]}
           empty="No players match these filters."
           rows={rows.map(({ p, rake, credit, last }) => [
             <span key="i" className="font-mono">{p.code}</span>, <button key="n" className="font-medium hover:text-brand text-left" onClick={() => setOpen(p.id)}>{p.name}</button>, "@" + p.instagram, p.phone || "—", p.clubggId || "—",
@@ -72,7 +72,7 @@ export default function Players() {
             <Field label="Full name"><input name="name" className="input" required /></Field>
             <Field label="Instagram username"><input name="ig" className="input" required /></Field>
             <Field label="Phone"><input name="phone" className="input" type="tel" /></Field>
-            <Field label="ClubGG ID"><input name="clubgg" className="input" /></Field>
+            <Field label="ClubGG Name"><input name="clubgg" className="input" /></Field>
             <Field label="Rakeback %"><input name="pct" className="input" type="number" min={0} max={100} step="0.5" required defaultValue={db.settings.defaultRakeback} readOnly={role !== "admin"} title={role !== "admin" ? "Only an admin can set a different rate" : ""} /></Field>
             <Field label="Group (credit list)"><select name="group" className="input" defaultValue="daily">{PLAYER_GROUPS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
             <Field label="Notes" span><textarea name="notes" className="input" rows={2} /></Field>

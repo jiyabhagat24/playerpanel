@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Copy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { sumMoney } from "@/lib/calc";
 import { bizDay, bizDayEnd, inr } from "@/lib/format";
@@ -9,11 +8,10 @@ import { Card } from "./ui";
 
 const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 const longDate = (day: string) => { const d = new Date(day + "T00:00:00"); return `${ordinal(d.getDate())} ${d.toLocaleDateString("en-IN", { month: "long" })}, ${d.getFullYear()}`; };
-const plain = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 /** Credit list per group as of a business day's close: what each player still owes from credits taken. */
 export default function CreditList() {
-  const { db, notify } = useStore();
+  const { db } = useStore();
   const [day, setDay] = useState(bizDay());
   const end = bizDayEnd(day);
   // Same rule as Day closing: a credit is cleared once the week it belongs to was settled before the day closed.
@@ -33,17 +31,10 @@ export default function CreditList() {
   const total = sumMoney(rows.map((r) => r.owed));
   const title = `Credit list - ${longDate(day)}`;
 
-  const copy = () => {
-    const text = [`*${title}*`, ...groups.filter((x) => x.list.length).map((x) => `\n*${x.label}:*\n` + x.list.map((r, i) => `${i + 1}. ${r.p.name} - ${plain(r.owed)}`).join("\n")), `\n*Total: ${plain(total)}*`].join("\n");
-    navigator.clipboard?.writeText(text).then(() => notify("Credit list copied. Paste it in WhatsApp"));
-  };
 
   return (
     <Card title={title} sub={`Pending credit per player at the close of this day · ${rows.length} players · ${inr(total)} in total`}
-      actions={<div className="flex flex-wrap gap-2">
-        <input type="date" className="input !w-auto" value={day} max={bizDay()} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Credit list day" />
-        <button className="btn" onClick={copy} disabled={!rows.length}><Copy size={14} aria-hidden />Copy for WhatsApp</button>
-      </div>}>
+      actions={<input type="date" className="input !w-auto" value={day} max={bizDay()} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Credit list day" />}>
       {!rows.length ? <p className="text-mute py-6 text-center">No credits given up to this day.</p> : (
         <div className="grid gap-4 md:grid-cols-2">
           {groups.map((x) => (

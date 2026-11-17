@@ -39,7 +39,7 @@ export default function PlayerHome() {
           {live ? <button className="btn" onClick={signOut}>Sign out</button> : <button className="btn" onClick={() => setAdmin("")}>Back to team view</button>}</div>
       </header>
       <main className="p-4 lg:p-6 max-w-5xl mx-auto">
-        <PageHeader title={p ? p.name : "My account"} desc={p ? `${p.code} · ClubGG ${p.clubggId || "—"} · Joined ${d(p.createdAt)}` : ""} />
+        <PageHeader title={p ? p.name : "My account"} desc={p ? `${p.code} · ClubGG name: ${p.clubggId || "—"} · Joined ${d(p.createdAt)}` : ""} />
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-5">
           <Stat label="Rakeback %" value={(p?.rakebackPct ?? 0) + "%"} hint="Your share of the rake" />
           <Stat label="Credits taken" value={inr(credits)} hint="Advances you took" />
@@ -56,7 +56,7 @@ export default function PlayerHome() {
               if (error) return error.message;
               setEditing(false); notify("Your details are saved"); refresh(); return "";
             }} /> : (
-              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">{([["Name", p.name], ["Instagram", "@" + p.instagram], ["Phone", p.phone], ["ClubGG ID", p.clubggId], ["Payout UPI", p.payoutUpi ?? ""]] as const).map(([k, val]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-medium break-all">{val || "—"}</dd></div>)}</dl>)}
+              <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3">{([["Name", p.name], ["Instagram", "@" + p.instagram], ["Phone", p.phone], ["ClubGG Name", p.clubggId], ["Payout UPI", p.payoutUpi ?? ""]] as const).map(([k, val]) => <div key={k}><dt className="text-xs text-mute">{k}</dt><dd className="font-medium break-all">{val || "—"}</dd></div>)}</dl>)}
           </Card>}
           {myPlayerId && <Card title="Chat with us" sub="Send messages and screenshots, and share the UPI ID you want payouts sent to">{live ? <Chat playerId={myPlayerId} as="player" /> : <p className="text-mute">Demo copy: chat works on the live site.</p>}</Card>}
           <Card title="Weekly rakeback" sub="Final = gross rakeback − credits taken that week ± adjustments" pad={false}>

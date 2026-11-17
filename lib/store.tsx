@@ -183,7 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!p.name.trim() || !p.instagram.trim()) return "Name and Instagram username are required.";
       if (me.role === "admin" && (p.rakebackPct < 0 || p.rakebackPct > 100)) return "Rakeback % must be between 0 and 100.";
       if (n.players.some((x) => x.code.toLowerCase() === p.code.toLowerCase())) return "Player ID already exists.";
-      if (p.clubggId && n.players.some((x) => x.clubggId === p.clubggId)) return "ClubGG ID already belongs to another player.";
+      if (p.clubggId && n.players.some((x) => x.clubggId === p.clubggId)) return "ClubGG Name already belongs to another player.";
       const pl = { ...p, rakebackPct: me.role === "admin" ? p.rakebackPct : n.settings.defaultRakeback, id: uid(), createdAt: nowIso() };
       n.players.unshift(pl);
       A(n, "player", pl.id, "created", "", `${pl.name} @ ${pl.rakebackPct}%`);
@@ -199,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
       }
       // Contact details: record what changed (old → new) in the audit log.
-      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG ID"], ["payoutUpi", "payout UPI"], ["notes", "notes"], ["group", "group"]];
+      const F: [keyof Player, string][] = [["name", "name"], ["instagram", "instagram"], ["phone", "phone"], ["clubggId", "ClubGG Name"], ["payoutUpi", "payout UPI"], ["notes", "notes"], ["group", "group"]];
       const diff = F.filter(([k]) => k in patch && String(patch[k] ?? "") !== String(pl[k] ?? ""));
       if (diff.length) A(n, "player.details", id, "edited", diff.map(([k, l]) => `${l}: ${pl[k] || "—"}`).join("; "), diff.map(([k, l]) => `${l}: ${patch[k] || "—"}`).join("; "), reason);
       Object.assign(pl, patch);

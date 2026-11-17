@@ -43,10 +43,10 @@ export function PlayerDrawer({ id, onClose }: { id: string; onClose: () => void 
   const info = (k: string, v: string) => <div><dt className="text-xs text-mute">{k}</dt><dd className="font-medium">{v || "—"}</dd></div>;
   return (
     <Overlay side title={p.name} onClose={onClose}>
-      <div className="flex items-center gap-2 mb-4 flex-wrap"><span className="font-mono text-mute">{p.code}</span><Status s={p.status} /><span className="text-mute">ClubGG {p.clubggId || "—"}</span><span className="rounded-md bg-brand/10 text-brand px-2 py-0.5 text-xs font-semibold">{p.rakebackPct}% rakeback</span></div>
+      <div className="flex items-center gap-2 mb-4 flex-wrap"><span className="font-mono text-mute">{p.code}</span><Status s={p.status} /><span className="text-mute">ClubGG name: {p.clubggId || "—"}</span><span className="rounded-md bg-brand/10 text-brand px-2 py-0.5 text-xs font-semibold">{p.rakebackPct}% rakeback</span></div>
       <div className="space-y-4">
         <Card title="Player information">
-          {editInfo ? <PlayerDetailsForm p={p} staff onCancel={() => setEditInfo(false)} onSave={(v) => { const r = updatePlayer(id, v, "Edited by staff"); if (!r.ok) return (r as { error: string }).error; notify("Player details saved"); setEditInfo(false); return ""; }} /> : <dl className="grid grid-cols-2 gap-3">{info("Name", p.name)}{info("Instagram", "@" + p.instagram)}{info("Phone", p.phone)}{info("ClubGG ID", p.clubggId)}{info("Date joined", d(p.createdAt))}{info("Payout UPI", p.payoutUpi ?? "")}{info("Notes", p.notes)}</dl>}
+          {editInfo ? <PlayerDetailsForm p={p} staff onCancel={() => setEditInfo(false)} onSave={(v) => { const r = updatePlayer(id, v, "Edited by staff"); if (!r.ok) return (r as { error: string }).error; notify("Player details saved"); setEditInfo(false); return ""; }} /> : <dl className="grid grid-cols-2 gap-3">{info("Name", p.name)}{info("Instagram", "@" + p.instagram)}{info("Phone", p.phone)}{info("ClubGG Name", p.clubggId)}{info("Date joined", d(p.createdAt))}{info("Payout UPI", p.payoutUpi ?? "")}{info("Notes", p.notes)}</dl>}
           {role === "admin" && !edit && !editInfo && <div className="flex flex-wrap gap-2 mt-3"><button className="btn" onClick={() => setEditInfo(true)}>Edit details</button><button className="btn" onClick={() => { setEdit(true); setPct(String(p.rakebackPct)); }}>Change rakeback %</button></div>}
           {edit && (
             <div className="mt-3 grid grid-cols-2 gap-2">
