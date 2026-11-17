@@ -4,6 +4,7 @@ import { ShieldCheck, User } from "lucide-react";
 import { motion } from "motion/react";
 import { useStore } from "@/lib/store";
 import DayClock from "./DayClock";
+import { checkPlayer } from "./PlayerDetailsForm";
 
 const CLUB = "M50 8a18 18 0 0 1 16.5 25.2A18 18 0 1 1 56 63q1 14 8 29H36q7-15 8-29A18 18 0 1 1 33.5 33.2 18 18 0 0 1 50 8z";
 
@@ -19,7 +20,10 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
 
   const google = async () => { try { localStorage.setItem("ops-who", who); } catch {} setBusy(true); setErr((await signInWithGoogle()) ?? ""); setBusy(false); };
   const request = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setErr("");
+    e.preventDefault();
+    const bad = f.name.trim().length < 2 ? "Enter your full name." : checkPlayer({ instagram: f.ig, clubggId: f.clubgg, phone: f.phone });
+    if (bad) { setErr(bad); return; }
+    setBusy(true); setErr("");
     setErr((await requestAccess({ name: f.name.trim(), instagram: f.ig.trim().replace(/^@/, ""), phone: f.phone.trim(), clubggId: f.clubgg.trim() })) ?? "");
     setBusy(false);
   };
@@ -71,10 +75,10 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
     <form className="grid gap-4" onSubmit={request}>
       <label><span className="label">Full name</span><input className={inp} value={f.name} onChange={set("name")} required maxLength={80} autoComplete="name" /></label>
       <div className="grid grid-cols-2 gap-3">
-        <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={41} placeholder="@yourhandle" /></label>
+        <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={41} placeholder="yourhandle" /></label>
         <label><span className="label">ClubGG Name</span><input className={inp} value={f.clubgg} onChange={set("clubgg")} required maxLength={40} placeholder="Your name on ClubGG" /></label>
       </div>
-      <label><span className="label">Phone <span className="opacity-70">(optional)</span></span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} maxLength={30} autoComplete="tel" /></label>
+      <label><span className="label">Phone number</span><input className={inp} type="tel" value={f.phone} onChange={set("phone")} required maxLength={20} autoComplete="tel" placeholder="98100 00000" /></label>
       <Err />
       <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>
     </form></>);

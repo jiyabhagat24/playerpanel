@@ -5,13 +5,21 @@ import { ErrorText, Field } from "./ui";
 
 export type Details = { name: string; instagram: string; phone: string; clubggId: string; payoutUpi: string; notes: string };
 
-/** Same rules as the database function update_my_details, checked here first for instant feedback. */
+/** Rules players must meet (sign-up and My details). The same checks run in the database for new sign-ups. */
+export const IG_RE = /^[A-Za-z0-9._]{1,30}$/;
+export const okPhone = (v: string) => /^[0-9 +()-]+$/.test(v) && v.replace(/D/g, "").length >= 10 && v.replace(/D/g, "").length <= 13;
+export function checkPlayer(v: { instagram: string; clubggId: string; phone: string }): string {
+  if (!IG_RE.test(v.instagram.trim().replace(/^@/, ""))) return "Enter your Instagram username (letters, numbers, . and _ only, no spaces).";
+  if (!v.clubggId.trim()) return "ClubGG Name is required.";
+  if (v.clubggId.trim().length > 40) return "ClubGG Name is too long.";
+  if (!okPhone(v.phone.trim())) return "Enter a valid phone number (10 digits, country code allowed).";
+  return "";
+}
+
+/** Players are checked strictly. Staff can save a player as-is (only the name is required), so old sign-ups never block an edit. */
 export function checkDetails(v: Details, staff = false): string {
   if (v.name.trim().length < 2 || v.name.trim().length > 80) return "Name must be 2 to 80 characters.";
-  if (!/^[A-Za-z0-9._]{1,40}$/.test(v.instagram.trim().replace(/^@/, ""))) return "Enter a valid Instagram username.";
-  if (v.phone.trim() && !/^[0-9 +()-]{6,20}$/.test(v.phone.trim())) return "Enter a valid phone number.";
-  if (!staff && !v.clubggId.trim()) return "ClubGG Name is required.";
-  if (v.clubggId.trim().length > 40) return "ClubGG Name is too long.";
+  if (!staff) { const bad = checkPlayer(v); if (bad) return bad; }
   if (v.payoutUpi.trim() && !/^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,30}$/.test(v.payoutUpi.trim())) return "Enter a valid UPI ID like name@bank.";
   return "";
 }
@@ -30,9 +38,9 @@ export function PlayerDetailsForm({ p, staff, onSave, onCancel }: { p: Player; s
   return (
     <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="Name"><input className="input" value={v.name} onChange={set("name")} maxLength={80} required autoComplete="name" /></Field>
-      <Field label="Instagram username"><input className="input" value={v.instagram} onChange={set("instagram")} maxLength={41} required placeholder="yourhandle" /></Field>
-      <Field label="Phone (optional)"><input className="input" type="tel" value={v.phone} onChange={set("phone")} maxLength={20} autoComplete="tel" /></Field>
-      <Field label={staff ? "ClubGG Name (optional)" : "ClubGG Name"}><input className="input" value={v.clubggId} onChange={set("clubggId")} maxLength={40} required={!staff} /></Field>
+      <Field label="Instagram username"><input className="input" value={v.instagram} onChange={set("instagram")} maxLength={41} required={!staff} placeholder="yourhandle" /></Field>
+      <Field label="Phone"><input className="input" type="tel" value={v.phone} onChange={set("phone")} maxLength={20} required={!staff} autoComplete="tel" placeholder="98100 00000" /></Field>
+      <Field label="ClubGG Name"><input className="input" value={v.clubggId} onChange={set("clubggId")} maxLength={40} required={!staff} /></Field>
       <Field label="Payout UPI (optional)"><input className="input" value={v.payoutUpi} onChange={set("payoutUpi")} maxLength={96} placeholder="name@bank" /></Field>
       {staff && <label className="sm:col-span-2"><span className="label">Notes (team only)</span><textarea className="input" rows={2} value={v.notes} onChange={set("notes")} maxLength={500} /></label>}
       <div className="sm:col-span-2"><ErrorText text={err} /></div>

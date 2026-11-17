@@ -182,7 +182,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     resetDemo: () => { if (live) return; setDb(seed()); notify("Demo data reset"); },
     setAdmin: (id) => { if (live) return; if (id.startsWith("player:")) { setMyPlayerId(id.slice(7)); return; } setMyPlayerId(null); if (id) setDb((d) => ({ ...d, currentAdminId: id })); },
     addPlayer: (p) => mutate("manage_players", (n) => {
-      if (!p.name.trim() || !p.instagram.trim()) return "Name and Instagram username are required.";
+      if (!p.name.trim() || !p.instagram.trim() || !p.clubggId.trim()) return "Name, Instagram username and ClubGG Name are required.";
       if (me.role === "admin" && (p.rakebackPct < 0 || p.rakebackPct > 100)) return "Rakeback % must be between 0 and 100.";
       if (n.players.some((x) => x.code.toLowerCase() === p.code.toLowerCase())) return "Player ID already exists.";
       if (p.clubggId && n.players.some((x) => x.clubggId === p.clubggId)) return "ClubGG Name already belongs to another player.";

@@ -71,7 +71,7 @@ export default function Players() {
             <Field label="Full name"><input name="name" className="input" required /></Field>
             <Field label="Instagram username"><input name="ig" className="input" required /></Field>
             <Field label="Phone"><input name="phone" className="input" type="tel" /></Field>
-            <Field label="ClubGG Name"><input name="clubgg" className="input" /></Field>
+            <Field label="ClubGG Name"><input name="clubgg" className="input" required /></Field>
             <Field label="Rakeback %"><input name="pct" className="input" type="number" min={0} max={100} step="0.5" required defaultValue={db.settings.defaultRakeback} readOnly={role !== "admin"} title={role !== "admin" ? "Only an admin can set a different rate" : ""} /></Field>
             <Field label="Notes" span><textarea name="notes" className="input" rows={2} /></Field>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary">Save player</button></div>
