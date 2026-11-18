@@ -15,9 +15,14 @@ export const cleanPhone = (v: string) => {
   return d.slice(0, 10);
 };
 export const okPhone = (v: string) => /^[6-9]\d{9}$/.test(v);
+/** "NA", "N/A", "none", "-", "xxx"… typed just to fill a required box. Same list as the database check on sign-ups. */
+export const PLACEHOLDER_RE = /^(n\/?a|n\.?a\.?|none|nil|null|no|nothing|not ?available|-+|\.+|x+|0+)$/i;
+export const isPlaceholder = (v: string) => PLACEHOLDER_RE.test(v.trim().replace(/^@/, ""));
 export function checkPlayer(v: { instagram: string; clubggId: string; phone: string }): string {
+  if (isPlaceholder(v.instagram)) return "Enter your real Instagram username (not NA).";
   if (!IG_RE.test(v.instagram.trim().replace(/^@/, ""))) return "Enter your Instagram username (letters, numbers, . and _ only, no spaces).";
   if (!v.clubggId.trim()) return "ClubGG Name is required.";
+  if (isPlaceholder(v.clubggId)) return "Enter your real ClubGG Name (not NA).";
   if (v.clubggId.trim().length > 40) return "ClubGG Name is too long.";
   if (!okPhone(v.phone.trim())) return "Enter your 10-digit mobile number (no +91).";
   return "";

@@ -202,6 +202,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setAdmin: (id) => { if (live) return; if (id.startsWith("player:")) { setMyPlayerId(id.slice(7)); return; } setMyPlayerId(null); if (id) setDb((d) => ({ ...d, currentAdminId: id })); },
     addPlayer: (p) => mutate("manage_players", (n) => {
       if (!p.name.trim() || !p.instagram.trim() || !p.clubggId.trim()) return "Name, Instagram username and ClubGG Name are required.";
+      // "NA", "N/A", "none", "-"… are not real values (same list as the sign-up form).
+      const na = /^(n\/?a|n\.?a\.?|none|nil|null|no|nothing|not ?available|-+|\.+|x+|0+)$/i;
+      if (na.test(p.instagram.trim().replace(/^@/, "")) || na.test(p.clubggId.trim()) || (p.phone.trim() && na.test(p.phone.trim()))) return "Enter real details: NA, N/A, none or - are not allowed for Instagram, ClubGG Name or phone.";
       if (me.role === "admin" && (p.rakebackPct < 0 || p.rakebackPct > 100)) return "Rakeback % must be between 0 and 100.";
       if (n.players.some((x) => x.code.toLowerCase() === p.code.toLowerCase())) return "Player ID already exists.";
       if (p.clubggId && n.players.some((x) => x.clubggId === p.clubggId)) return "ClubGG Name already belongs to another player.";
