@@ -15,6 +15,26 @@ export async function toOcrImage(blob: Blob): Promise<string> {
   throw new Error("Screenshot is too large to read automatically. Enter the details by hand.");
 }
 
+/**
+ * Any picture a phone gives us (big PNG screenshots, iPhone HEIC photos…) becomes a JPEG under the chat bucket's 2 MB
+ * limit, keeping it sharp enough to read the UTR. Decodes through <img>, which also handles HEIC on iPhones.
+ */
+export async function toUploadJpeg(file: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("This file isn't a picture we can open. Send a screenshot.")); i.src = url; });
+    for (const [w, q] of [[1440, 0.85], [1280, 0.8], [1080, 0.75], [900, 0.7]] as const) {
+      const scale = Math.min(1, w / img.naturalWidth);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+      const ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", q));
+      if (blob && blob.size < 1_900_000) return blob;
+    }
+    throw new Error("This picture is too large. Take a screenshot and send that instead.");
+  } finally { URL.revokeObjectURL(url); }
+}
+
 export interface Guess { amount?: number; utr?: string; time?: string; upi?: string }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { dt, abc } from "@/lib/format";
 import { useProofUrl } from "./useProof";
 import { Confirm, Overlay } from "./ui";
+import { toUploadJpeg } from "@/lib/ocr";
 
 export interface Msg { id: string; player_id: string; sender_role: "staff" | "player"; sender_name: string; kind: "text" | "image" | "upi"; body: string | null; image_path: string | null; created_at: string; sender_id: string | null; edited_at: string | null; original_body: string | null; pinned_at?: string | null; unsent_at?: string | null }
 const BUCKET = "chat-images";
@@ -52,10 +53,13 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   const sendText = async (e: React.FormEvent) => { e.preventDefault(); if (text.trim() && await send({ kind: "text", body: text.trim() })) setText(""); };
   const sendImage = async (file?: File) => {
     if (!file) return;
-    if (file.size > 2097152 || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) { setErr("Images must be PNG, JPEG or WebP up to 2 MB."); return; }
-    setBusy(true);
-    const path = `${playerId}/${crypto.randomUUID()}.${file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg"}`;
-    const up = await supabase!.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+    if (file.type && !file.type.startsWith("image/")) { setErr("Send a picture (screenshot or photo)."); return; }
+    setBusy(true); setErr("");
+    // Every picture is shrunk to a JPEG under 2 MB on the phone first (iPhone screenshots are often bigger; photos may be HEIC).
+    let jpg: Blob;
+    try { jpg = await toUploadJpeg(file); } catch (e) { setBusy(false); setErr((e as Error).message); return; }
+    const path = `${playerId}/${crypto.randomUUID()}.jpg`;
+    const up = await supabase!.storage.from(BUCKET).upload(path, jpg, { contentType: "image/jpeg" });
     setBusy(false);
     if (up.error) { setErr("Upload failed: " + up.error.message); return; }
     await send({ kind: "image", image_path: path });
@@ -160,7 +164,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
 
       <form onSubmit={sendText} className="flex gap-2 mt-3">
         <input className="input" placeholder="Type a message" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} aria-label="Message" />
-        <label className="btn cursor-pointer" title="Send a screenshot"><ImagePlus size={14} /><input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => { sendImage(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        <label className="btn cursor-pointer" title="Send a screenshot"><ImagePlus size={14} /><input type="file" accept="image/*" className="hidden" onChange={(e) => { sendImage(e.target.files?.[0]); e.target.value = ""; }} /></label>
         <button className="btn btn-primary" disabled={busy || !text.trim()} aria-label="Send"><Send size={14} /></button>
       </form>
 
