@@ -111,7 +111,7 @@ function EditTotal({ r, day, onClose, save }: { r: { name: string; owed: number;
           {tab("add", "+ Add to credit", "Player owes more")}
           {tab("sub", "− Subtract from credit", "Player owes less")}
         </div>
-        <Field label={dir === "add" ? "Amount to add (₹)" : "Amount to subtract (₹)"}><input className="input" type="number" inputMode="decimal" min="0.01" step="0.01" value={v} onChange={(e) => setV(e.target.value)} required autoFocus placeholder="e.g. 988" /></Field>
+        <Field label={dir === "add" ? "Amount to add (₹)" : "Amount to subtract (₹)"}><input className="input" type="number" inputMode="decimal" min="0.01" step="0.01" value={v} onChange={(e) => setV(e.target.value)} required autoFocus placeholder="Enter amount" /></Field>
         {amt > 0 && (tooMuch
           ? <p className="text-[14px] text-red-600 dark:text-red-400">You can subtract at most {inr(r.owed)}.</p>
           : <p className="text-[15px] tabular-nums">{inr(r.owed)} {dir === "add" ? "+" : "−"} {inr(amt)} = <b className="font-display text-[18px]">{inr(result)}</b></p>)}
@@ -120,13 +120,13 @@ function EditTotal({ r, day, onClose, save }: { r: { name: string; owed: number;
             <p className="text-[14px]">What is the {inr(amt)}?</p>
             <label className={`glass-chip rounded-2xl px-4 py-3 flex items-start gap-3 cursor-pointer ${kind === "freebie" ? "ring-2 ring-brand" : ""}`}>
               <input type="radio" name="kind" className="mt-1 accent-[rgb(var(--brand))]" checked={kind === "freebie"} onChange={() => setKind("freebie")} />
-              <span><b>Give as freebie</b><span className="block text-xs text-mute">{inr(amt)} is recorded as a freebie for {r.name} (Freebies &amp; bonuses).</span></span></label>
+              <span><b>Give as freebie</b><span className="block text-xs text-mute">Recorded as a freebie for this player.</span></span></label>
             <label className={`glass-chip rounded-2xl px-4 py-3 flex items-start gap-3 cursor-pointer ${!freebie ? "ring-2 ring-brand" : ""}`}>
               <input type="radio" name="kind" className="mt-1 accent-[rgb(var(--brand))]" checked={!freebie} onChange={() => setKind("note")} />
-              <span><b>Just a correction</b><span className="block text-xs text-mute">Fix the amount and explain why in the note.</span></span></label>
+              <span><b>Just a correction</b><span className="block text-xs text-mute">Only the credit amount changes.</span></span></label>
           </div>)}
-        <Field label={freebie ? "Reason (why the freebie)" : "Reason (required)"}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} required placeholder={freebie ? "e.g. loyalty freebie" : dir === "add" ? "e.g. credit given but not entered" : "e.g. team entered the wrong amount"} /></Field>
-        <p className="text-xs text-mute">Applied to {r.name}&apos;s credits up to {day}. Logged in the audit log and All Transactions; settlement and totals update.</p>
+        <Field label={freebie ? "Reason (why the freebie)" : "Reason (required)"}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} required placeholder="Write the reason" /></Field>
+        <p className="text-xs text-mute">Saved in the audit log. Totals and settlement update automatically.</p>
         <ErrorText text={err} />
         <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn btn-primary" disabled={busy || !ok}>{busy ? "Saving…" : dir === "add" ? `Add ${amt > 0 ? inr(amt) : ""}` : `Subtract ${amt > 0 ? inr(amt) : ""}`}</button></div>
       </form>

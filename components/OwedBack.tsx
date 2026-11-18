@@ -89,7 +89,7 @@ export function OwedBack({ owed }: { owed: OwedApi }) {
           <p className="text-mute mb-3">{rec.kind === "repayment" ? <>Currently owes <strong className="text-ink">{inr(max)}</strong>.</> : <>We owe them <strong className="text-ink">{inr(max)}</strong> back, because they repaid more than they ended up owing.</>} The amount can't be more than that.</p>
           <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); record(rec.pid, rec.kind, new FormData(e.currentTarget)); }}>
             <Field label={rec.kind === "repayment" ? "Amount received (₹)" : "Amount paid back (₹)"}><input name="amount" type="number" min="0.01" max={max} step="0.01" defaultValue={max} className="input" required /></Field>
-            <Field label="Note (optional)"><input name="note" className="input" placeholder="e.g. paid via UPI, ref 1234" /></Field>
+            <Field label="Note (optional)"><input name="note" className="input" placeholder="Write a note" /></Field>
             <Field label="Screenshot (optional)"><input name="proof" type="file" accept="image/png,image/jpeg,image/webp" className="input !py-1" /></Field>
             <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setRec(null)}>Cancel</button><button className="btn btn-primary" disabled={busy}>{rec.kind === "repayment" ? "Record repayment" : "Record refund"}</button></div>
             <ErrorText text={err} />

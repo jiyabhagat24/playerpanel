@@ -60,7 +60,7 @@ export default function Broadcast() {
             </div>
           )}
           <label><span className="label">Message</span>
-            <textarea className="input" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Tonight's tournament starts at 9 PM. Register on ClubGG." /></label>
+            <textarea className="input" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write your message" /></label>
           <p className="text-xs text-mute">Each player gets this in their own chat from your chat name. Replies come back to their chat, not to everyone.</p>
           <ErrorText text={err} />
           <div className="flex justify-end gap-2">

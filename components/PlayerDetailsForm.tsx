@@ -46,7 +46,7 @@ export function PlayerDetailsForm({ p, staff, onSave, onCancel }: { p: Player; s
     <form onSubmit={submit} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <Field label="Name"><input className="input" value={v.name} onChange={set("name")} maxLength={80} required autoComplete="name" /></Field>
       <Field label="Instagram username"><input className="input" value={v.instagram} onChange={set("instagram")} maxLength={41} required={!staff} placeholder="yourhandle" /></Field>
-      <Field label="Phone (10 digits)"><input className="input" type="tel" inputMode="numeric" value={v.phone} onChange={(e) => setV({ ...v, phone: cleanPhone(e.target.value) })} maxLength={16} required={!staff} autoComplete="tel-national" placeholder="9810000000" /></Field>
+      <Field label="Phone (10 digits)"><input className="input" type="tel" inputMode="numeric" value={v.phone} onChange={(e) => setV({ ...v, phone: cleanPhone(e.target.value) })} maxLength={16} required={!staff} autoComplete="tel-national" placeholder="10-digit mobile number" /></Field>
       <Field label="ClubGG Name"><input className="input" value={v.clubggId} onChange={set("clubggId")} maxLength={40} required={!staff} /></Field>
       <Field label="Payout UPI (optional)"><input className="input" value={v.payoutUpi} onChange={set("payoutUpi")} maxLength={96} placeholder="name@bank" /></Field>
       {staff && <label className="sm:col-span-2"><span className="label">Notes (team only)</span><textarea className="input" rows={2} value={v.notes} onChange={set("notes")} maxLength={500} /></label>}

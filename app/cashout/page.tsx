@@ -160,7 +160,7 @@ export default function CashoutPage() {
             <Field label="ClubGG username"><input name="clubgg" className="input" /></Field>
             <Field label="UPI ID"><input name="upi" className="input font-mono" required /></Field>
             <Field label="Amount (₹)"><input name="amount" type="number" min="1" step="0.01" className="input" required /></Field>
-            <Field label="Note"><input name="note" className="input" placeholder="e.g. hold for now" /></Field>
+            <Field label="Note"><input name="note" className="input" placeholder="Optional note" /></Field>
             <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary" disabled={busy}>Add cashout</button></div>
             <div className="col-span-2"><ErrorText text={err} /></div>
           </form>

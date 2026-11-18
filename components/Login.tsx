@@ -78,7 +78,7 @@ export default function Login({ block }: { block?: "team-account" | "player-acco
         <label><span className="label">Instagram username</span><input className={inp} value={f.ig} onChange={set("ig")} required maxLength={41} placeholder="yourhandle" /></label>
         <label><span className="label">ClubGG Name</span><input className={inp} value={f.clubgg} onChange={set("clubgg")} required maxLength={40} placeholder="Your name on ClubGG" /></label>
       </div>
-      <label><span className="label">Mobile number (10 digits)</span><input className={inp} type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: cleanPhone(e.target.value) })} required maxLength={16} autoComplete="tel-national" placeholder="9810000000" /></label>
+      <label><span className="label">Mobile number (10 digits)</span><input className={inp} type="tel" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: cleanPhone(e.target.value) })} required maxLength={16} autoComplete="tel-national" placeholder="10-digit mobile number" /></label>
       <Err />
       <div className="flex gap-2 mt-1"><button className={primary + " flex-1"} disabled={busy}>{busy ? "Sending…" : "Request account"}</button><button type="button" className={secondary} onClick={signOut}>Sign out</button></div>
     </form></>);

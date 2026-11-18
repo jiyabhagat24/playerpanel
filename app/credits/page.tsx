@@ -36,7 +36,7 @@ export default function Credits() {
             run(addCredit({ playerId: typed ? "" : String(f.get("p") ?? ""), holderName: typed ? String(f.get("name")) : undefined, group: cat, amount: Number(f.get("a")), date: String(f.get("d")), reason: String(f.get("r")), notes: String(f.get("n")) }), typed ? "Credit added to the credit list." : "Credit issued. It will be deducted at settlement.", () => setAdding(false)); }}>
             <Field label="Category"><select className="input" value={cat} onChange={(e) => setCat(e.target.value as PlayerGroup)}>{abc(PLAYER_GROUPS).map(([g, l]) => <option key={g} value={g}>{l}</option>)}</select></Field>
             {typed
-              ? <Field label="Name"><input name="name" className="input" required maxLength={60} placeholder="e.g. Vaishnavi, Club expense" autoFocus /></Field>
+              ? <Field label="Name"><input name="name" className="input" required maxLength={60} placeholder="Enter name" autoFocus /></Field>
               : <Field label="Player"><select name="p" className="input" required>{abc(db.players.filter((p) => p.status === "active")).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.rakebackPct}%</option>)}</select></Field>}
             <Field label="Amount (₹)"><input name="a" type="number" min="1" step="0.01" className="input" required /></Field>
             <Field label="Date"><input name="d" type="date" defaultValue={today} className="input" required /></Field>

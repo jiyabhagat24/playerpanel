@@ -102,7 +102,7 @@ export default function PlayerTransfers() {
         <Overlay title="Not received?" onClose={() => setNo(null)}>
           <form onSubmit={async (e) => { e.preventDefault(); if (await answer(no, false, note)) setNo(null); }} className="grid gap-3">
             <p className="text-[14px]"><b>{no.from ?? "A player"}</b> says they sent you <b>{inr(no.amount)}</b>. Tell the team what happened.</p>
-            <Field label="What happened?"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} required placeholder="e.g. nothing arrived / only ₹2,000 came" autoFocus /></Field>
+            <Field label="What happened?"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} required placeholder="Write what happened" autoFocus /></Field>
             <ErrorText text={err} />
             <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setNo(null)}>Cancel</button><button className="btn btn-danger" disabled={busy || !note.trim()}>Report not received</button></div>
           </form>
