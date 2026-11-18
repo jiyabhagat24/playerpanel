@@ -6,7 +6,6 @@ import { useStore } from "@/lib/store";
 import { bizDay, abc } from "@/lib/format";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import CreditList from "@/components/CreditList";
-import AdjustCredit from "@/components/AdjustCredit";
 import { PLAYER_GROUPS, type PlayerGroup } from "@/lib/types";
 import { d, inr } from "@/lib/format";
 
@@ -28,7 +27,7 @@ export default function Credits() {
       <Card title="All credits given" pad={false}>
         <Table head={["Who", "Amount", "Date", "Reason", "Approved by", "Status", "Notes", ""]} empty="No credits issued."
           rows={db.credits.map((c) => [<span key="n" className="font-medium">{c.playerId ? db.players.find((p) => p.id === c.playerId)?.name : <>{c.holderName} <span className="text-mute font-normal text-xs">({c.group === "in_house" ? "in-house" : c.group === "agent" ? "agent" : "not a player"})</span></>}</span>, inr(c.amount), `${day(c.date)}, ${d(c.date)}`, c.reason,
-            db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—", <span key="x" className="flex gap-1"><AdjustCredit c={c} who={c.playerId ? db.players.find((p) => p.id === c.playerId)?.name ?? "player" : c.holderName ?? ""} /><DeleteRecord table="credits" id={c.id} what="credit" /></span>])} />
+            db.admins.find((a) => a.id === c.approvedBy)?.name ?? "—", <Status key="s" s={c.status} />, c.notes || "—", <DeleteRecord key="x" table="credits" id={c.id} what="credit" />])} />
       </Card>
       </div>
       {adding && (

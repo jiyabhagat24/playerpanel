@@ -36,8 +36,11 @@ interface Ctx {
   importStatement: (rows: { accountId: string; utr: string; amount: number; ts: string }[]) => Res & { added?: number; skipped?: number; verified?: string[] };
   setRake: (playerId: string, weekStart: string, rake: number) => Res;
   addCredit: (x: { playerId: string; holderName?: string; group?: PlayerGroup; amount: number; date: string; reason: string; notes: string }) => Res;
-  /** Admin correction of a credit's amount (e.g. too much was entered). Logged with old → new and the reason. */
-  adjustCredit: (id: string, newAmount: number, reason: string) => Res;
+  /**
+   * Admin correction from the Credit list: set a person's correct credit total. The difference is taken from (or added to)
+   * their newest open credits; credits in approved/settled weeks are never touched. Logged with old → new and the note.
+   */
+  adjustPersonCredit: (x: { playerId: string; holderName?: string; group: PlayerGroup; shown: number; upToDay: string; newTotal: number; note: string }) => Res;
   calculateWeek: (weekStart: string, playerId?: string) => Res;
   advanceCalc: (id: string, to: "under_review" | "approved" | "settled") => Res;
   advanceWeek: (weekStart: string, to: "under_review" | "approved" | "settled") => Res;
@@ -316,22 +319,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const c0 = n.calcs.find((c) => c.playerId === playerId && c.weekStart === weekStart);
       if (c0) refreshCalc(n, c0);
     }),
-    adjustCredit: (id, newAmount, reason) => mutate("credits", (n) => {
-      if (me.role !== "admin") return "Only admins can adjust a credit.";
-      const cr = n.credits.find((c) => c.id === id); if (!cr) return "Credit not found.";
-      const amt = Math.round(newAmount * 100) / 100;
-      if (!(amt > 0)) return "The new amount must be more than 0. To remove the credit completely, delete it.";
-      if (amt === cr.amount) return "That is the same amount.";
-      if (!reason.trim()) return "Add a reason for the adjustment.";
-      const locked = cr.playerId && n.calcs.find((c) => c.playerId === cr.playerId && cr.date >= c.weekStart && cr.date <= c.weekEnd && ["approved", "settled"].includes(c.status));
-      if (locked) return "That week's settlement is already approved. Record a settlement adjustment instead.";
-      const diff = Math.round((amt - cr.amount) * 100) / 100;
-      const who = cr.playerId ? "" : ` (${cr.holderName})`;
-      L(n, cr.playerId || null, "adjustment", diff, cr.id, `Credit corrected${who}: ${inr(cr.amount)} → ${inr(amt)} · ${reason}`);
-      A(n, "credit", cr.id, "adjusted", inr(cr.amount), inr(amt), reason);
-      cr.amount = amt;
-      cr.notes = [cr.notes, `Adjusted ${diff > 0 ? "+" : "−"}${inr(Math.abs(diff))}: ${reason}`].filter(Boolean).join(" · ");
-      if (cr.playerId) n.calcs.filter((c) => c.playerId === cr.playerId && cr.date >= c.weekStart && cr.date <= c.weekEnd).forEach((c) => refreshCalc(n, c));
+    adjustPersonCredit: (x) => mutate("credits", (n) => {
+      // Admins and employees (the credits permission). The reason is mandatory and every change is audited.
+      const target = Math.round(x.newTotal * 100) / 100;
+      if (!(target >= 0)) return "Enter the correct credit amount (0 or more).";
+      let diff = Math.round((target - x.shown) * 100) / 100;
+      if (diff === 0) return "That is the same amount.";
+      if (!x.note.trim()) return "Add a note explaining the difference.";
+      const holder = (x.holderName ?? "").trim().toLowerCase();
+      const locked = (c: { playerId: string; date: string }) => !!c.playerId && n.calcs.some((k) => k.playerId === c.playerId && c.date >= k.weekStart && c.date <= k.weekEnd && ["approved", "settled"].includes(k.status));
+      // This person's open credits in this group, newest first.
+      const open = n.credits.filter((c) => c.status === "approved" && c.date <= x.upToDay && (c.group ?? "daily") === x.group
+        && (x.playerId ? c.playerId === x.playerId : !c.playerId && (c.holderName ?? "").trim().toLowerCase() === holder) && !locked(c))
+        .sort((p, q) => q.date.localeCompare(p.date) || q.createdAt.localeCompare(p.createdAt));
+      if (!open.length) return "There are no open credits to adjust (the rest is in an approved week). Issue a new credit instead.";
+      if (diff < 0 && -diff > Math.round(open.reduce((t, c) => t + c.amount, 0) * 100) / 100) return "Part of this total is in an approved week and can't be changed here.";
+      const tag = `Credit total corrected ${inr(x.shown)} → ${inr(target)} · ${x.note.trim()}`;
+      const touched = new Set<string>();
+      const change = (c: (typeof open)[number], amt: number) => {
+        const d = Math.round((amt - c.amount) * 100) / 100;
+        L(n, c.playerId || null, "adjustment", d, c.id, (c.playerId ? "" : `${c.holderName}: `) + tag);
+        A(n, "credit", c.id, amt > 0 ? "adjusted" : "cancelled", inr(c.amount), inr(amt), x.note.trim());
+        c.notes = [c.notes, `Adjusted ${d > 0 ? "+" : "−"}${inr(Math.abs(d))}: ${x.note.trim()}`].filter(Boolean).join(" · ");
+        if (amt > 0) c.amount = amt; else c.status = "rejected"; // a credit corrected down to 0 is cancelled, not deleted
+        if (c.playerId) touched.add(c.playerId);
+      };
+      if (diff > 0) change(open[0], Math.round((open[0].amount + diff) * 100) / 100);
+      else for (const c of open) {
+        if (diff === 0) break;
+        const take = Math.min(c.amount, -diff);
+        change(c, Math.round((c.amount - take) * 100) / 100);
+        diff = Math.round((diff + take) * 100) / 100;
+      }
+      n.calcs.filter((k) => touched.has(k.playerId)).forEach((k) => refreshCalc(n, k));
     }),
     addCredit: (x) => mutate("credits", (n) => {
       if (!(x.amount > 0)) return "Credit must be greater than 0.";

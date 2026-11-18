@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Card, Confirm, ErrorText, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { useStore } from "@/lib/store";
 import ChatName from "@/components/ChatName";
-import { PERMS, ROLE_DESC } from "@/lib/logic";
+import { ROLE_DESC } from "@/lib/logic";
 import { dt, label } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
@@ -18,7 +18,6 @@ export default function Settings() {
   const [rmAcct, setRmAcct] = useState<{ id: string; name: string } | null>(null);
   const { err, run } = useAct();
   const can = allowed("admin");
-  const perms = Object.keys(PERMS) as (keyof typeof PERMS)[];
   return (
     <>
       <PageHeader title="Settings" desc="Admins, roles, payment accounts and system settings." />
@@ -58,9 +57,6 @@ export default function Settings() {
                 notify(`${rm.name} removed`); await refresh();
               })(); }} />
           )}
-        </Card>
-        <Card title="Roles & permissions" pad={false}>
-          <Table head={["Role", "Can do", ...perms.map((p) => label(p))]} rows={ROLES.map((r) => [<strong key="r">{label(r)}</strong>, ROLE_DESC[r], ...perms.map((p) => (PERMS[p].includes(r) ? "✓" : "—"))])} />
         </Card>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card title="Payment accounts" pad={false}>
