@@ -23,6 +23,8 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
   const [text, setText] = useState(""); const [upi, setUpi] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [acct, setAcct] = useState("");
   const [editing, setEditing] = useState<{ id: string; v: string } | null>(null);
+  // The picture shows in the chat straight away ("Sending…") while it is shrunk and uploaded.
+  const [sending, setSending] = useState<string | null>(null);
   const [uid, setUid] = useState("");
   useEffect(() => { supabase?.auth.getUser().then(({ data }) => setUid(data.user?.id ?? "")); }, []);
   const end = useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     const ch = supabase?.channel("chat-" + playerId).on("postgres_changes", { event: "*", schema: "public", table: "player_messages", filter: "player_id=eq." + playerId }, load).subscribe();
     return () => { clearInterval(t); if (ch) supabase!.removeChannel(ch); };
   }, [load, playerId]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length, sending]);
 
   const name = as === "staff" ? me.chatName || "7deuce team" : player?.name ?? "Player";
   const send = async (row: Partial<Msg>) => {
@@ -55,14 +57,17 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     if (!file) return;
     if (file.type && !file.type.startsWith("image/")) { setErr("Send a picture (screenshot or photo)."); return; }
     setBusy(true); setErr("");
+    const preview = URL.createObjectURL(file); setSending(preview);
+    const done = () => { setSending(null); URL.revokeObjectURL(preview); };
     // Every picture is shrunk to a JPEG under 2 MB on the phone first (iPhone screenshots are often bigger; photos may be HEIC).
     let jpg: Blob;
-    try { jpg = await toUploadJpeg(file); } catch (e) { setBusy(false); setErr((e as Error).message); return; }
+    try { jpg = await toUploadJpeg(file); } catch (e) { setBusy(false); done(); setErr((e as Error).message); return; }
     const path = `${playerId}/${crypto.randomUUID()}.jpg`;
     const up = await supabase!.storage.from(BUCKET).upload(path, jpg, { contentType: "image/jpeg" });
     setBusy(false);
-    if (up.error) { setErr("Upload failed: " + up.error.message); return; }
+    if (up.error) { done(); setErr("Upload failed: " + up.error.message); return; }
     await send({ kind: "image", image_path: path });
+    done();
   };
   const staffUpi = async () => { const a = accounts.find((x) => x.id === acct); if (a && await send({ kind: "upi", body: a.identifier })) setAcct(""); };
   const playerUpi = async () => {
@@ -159,6 +164,13 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
             </div>
           );
         })}
+        {sending && (
+          <div className="flex justify-end">
+            <div className="max-w-[80%] rounded-[20px] px-3.5 py-2 bg-brand text-[rgb(var(--brand-ink))]">
+              <img src={sending} alt="Your screenshot, sending" className="max-h-56 rounded-lg opacity-70" />
+              <div className="text-[11px] mt-1 text-[rgb(var(--brand-ink)/.75)] animate-pulse">Sending…</div>
+            </div>
+          </div>)}
         <div ref={end} />
       </div>
 

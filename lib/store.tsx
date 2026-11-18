@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { DB, Calc, Payment, Player, PlayerGroup, LedgerType, Role, Ticket, Permission } from "./types";
 import { seed, emptyDB } from "./seed";
 import { supabase } from "./supabase";
-import { loadAll, syncChanges } from "./remote";
+import { loadAll, loadPayments, syncChanges } from "./remote";
 import { can, checkPayment } from "./logic";
 import { addDays, inr } from "./format";
 import { figures, isLocked, refreshCalc, weekPlayerIds } from "./calc";
@@ -20,6 +20,8 @@ export interface SignupProfile { name: string; instagram: string; phone: string;
 interface Ctx {
   live: boolean; auth: Auth; myPlayerId: string | null; pendingSignups: number; rejectReason: string;
   requestAccess: (p: SignupProfile) => Promise<string | null>; signInWithGoogle: () => Promise<string | null>; signOut: () => Promise<void>; refresh: () => Promise<void>;
+  /** Quick live update: re-fetch only payments (used when a payment arrives, so Payments/Verification update in well under a second). */
+  refreshPayments: () => Promise<void>;
   db: DB; ready: boolean; me: { id: string; name: string; email: string; role: Role; status: "active" | "disabled"; createdAt: string; chatName?: string | null }; role: Role;
   allowed: (p: Permission) => boolean;
   toast: string; notify: (m: string) => void;
@@ -106,6 +108,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     else { res.d.currentAdminId = meId; if (ver.current === v && writes.current.length === 0) setDb(res.d); setAuth("ready"); }
     setReady(true);
   }, []);
+  const refreshPayments = useCallback(async () => {
+    if (!supabase) return;
+    const v = ver.current;
+    try {
+      const pays = await loadPayments(supabase);
+      // Same safety rule as the full refresh: never overwrite a change the user is saving right now.
+      if (ver.current === v && writes.current.length === 0) setDb((d) => ({ ...d, payments: pays }));
+    } catch { /* the full refresh that follows catches up */ }
+  }, []);
   useEffect(() => {
     if (live && supabase) {
       hydrate();
@@ -167,6 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: Ctx = {
     live, auth, myPlayerId, pendingSignups, rejectReason, refresh: hydrate,
+    refreshPayments,
     // First-time Google users (no admin/player/request yet) file their request from the signed-in session.
     requestAccess: async (p) => {
       const { data: { user } } = await supabase!.auth.getUser();

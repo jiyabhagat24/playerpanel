@@ -7,6 +7,7 @@ import { motion } from "motion/react";
 import { Toaster, toast as sonner } from "sonner";
 import CommandPalette from "./CommandPalette";
 import NotifyGate from "./NotifyGate";
+import { preRead } from "@/lib/autoRead";
 import { useStore } from "@/lib/store";
 import { label, abc } from "@/lib/format";
 import DayClock from "./DayClock";
@@ -42,7 +43,7 @@ const TABS: { label: string; href?: string; icon: typeof Users; badge?: string }
 
 export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, allowed, myPlayerId, pendingSignups } = useStore();
+  const { db, ready, me, setAdmin, toast, live, auth, signOut, refresh, refreshPayments, allowed, myPlayerId, pendingSignups } = useStore();
   const [chatWaiting, setChatWaiting] = useState(0);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
@@ -60,22 +61,31 @@ export default function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!live || auth !== "ready" || !supabase) return;
     const staff = allowed("support");
-    let t: ReturnType<typeof setTimeout> | undefined;
+    let t: ReturnType<typeof setTimeout> | undefined; let tp: ReturnType<typeof setTimeout> | undefined;
     const waiting = async () => { const { data } = await supabase!.rpc("chat_waiting_count"); if (typeof data === "number") setChatWaiting(data); };
     if (staff) waiting();
     const ch = supabase.channel("panel-live")
       .on("postgres_changes", { event: "*", schema: "public" }, (e) => {
         if (e.table === "player_messages") { if (staff) waiting(); return; }
-        clearTimeout(t); t = setTimeout(() => { refresh(); window.dispatchEvent(new Event("data-changed")); }, 500);
+        // A new or changed payment shows within ~0.2 s via the payments-only fetch; the full reload follows in the background.
+        if (e.table === "payments" || e.table === "payment_verification_logs") { clearTimeout(tp); tp = setTimeout(refreshPayments, 120); }
+        clearTimeout(t); t = setTimeout(() => { refresh(); window.dispatchEvent(new Event("data-changed")); }, e.table === "payments" ? 1500 : 500);
       })
       .subscribe();
     const iv = staff ? setInterval(waiting, 30000) : undefined;
-    return () => { clearTimeout(t); if (iv) clearInterval(iv); supabase!.removeChannel(ch); };
-  }, [live, auth, allowed, refresh]);
+    return () => { clearTimeout(t); clearTimeout(tp); if (iv) clearInterval(iv); supabase!.removeChannel(ch); };
+  }, [live, auth, allowed, refresh, refreshPayments]);
   const queue = db.payments.filter((p) => ["pending", "under_review", "mismatch", "duplicate"].includes(p.status)).length;
   const current = NAV.find((n) => (n.href === "/" ? path === "/" : path === n.href || path.startsWith(n.href + "/")));
   void checkPayment;
   useEffect(() => { if (toast) sonner(toast); }, [toast]);
+  // New screenshot payments are read in the background right away, so the details are ready when someone opens them.
+  useEffect(() => {
+    if (!live || auth !== "ready" || !allowed("verify_payment")) return;
+    const todo = db.payments.filter((p) => p.proofUrl && p.status === "pending" && !(p.amount > 0) && !p.utr.trim())
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (todo.length) preRead(todo, db.accounts.filter((a) => a.status === "active"));
+  }, [db.payments, db.accounts, live, auth, allowed]);
 
   // Until we know who is signed in, show nothing of the panel (no sidebar, no pages).
   if (live && !ready) return <div className="min-h-screen grid place-items-center" aria-busy="true"><img src="/logo.svg" alt="7deuce" className="h-10 w-auto opacity-80 animate-pulse" /></div>;

@@ -6,8 +6,8 @@ import { useStore } from "@/lib/store";
 import { checkPayment } from "@/lib/logic";
 import { dt, inr, abc } from "@/lib/format";
 import { useProofUrl } from "./useProof";
-import { PROOF_BUCKET, supabase } from "@/lib/supabase";
-import { parseReceipt, toOcrImage } from "@/lib/ocr";
+import { supabase } from "@/lib/supabase";
+import { readScreenshot } from "@/lib/autoRead";
 import type { Payment } from "@/lib/types";
 
 export function PaymentDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -87,23 +87,14 @@ function DetailsForm({ p, canAct }: { p: Payment; canAct: boolean }) {
   const [busy, setBusy] = useState(false); const [note, setNote] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
-  const read = async () => {
-    if (!supabase || !p.proofUrl) return;
+  // Usually instant: the panel already read this screenshot in the background when it arrived (lib/autoRead).
+  const read = async (again = false) => {
+    if (!p.proofUrl) return;
     setBusy(true); setNote("Reading the screenshot…");
     try {
-      const chat = p.proofUrl.startsWith("chat-images/");
-      const dl = await supabase.storage.from(chat ? "chat-images" : PROOF_BUCKET).download(chat ? p.proofUrl.slice(12) : p.proofUrl);
-      if (dl.error) throw new Error(dl.error.message);
-      const image = await toOcrImage(dl.data);
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch("/api/read-proof", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${session?.access_token}` }, body: JSON.stringify({ image }) });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error ?? "Could not read the screenshot.");
-      const g = parseReceipt(j.lines as string[]);
-      const acct = g.upi ? accounts.find((a) => a.identifier.toLowerCase() === g.upi) : undefined;
-      setF((x) => ({ m: g.amount ? String(g.amount) : x.m, u: g.utr ?? x.u, a: acct?.id ?? x.a, t: g.time ?? x.t }));
-      const got = [g.amount && "amount", g.utr && "UTR", g.time && "time", acct && "account"].filter(Boolean);
-      setNote(got.length ? `Filled from the screenshot: ${got.join(", ")}. Check every field against the image before saving.` : "Could not find the details in the screenshot. Enter them by hand.");
+      const g = await readScreenshot(p, accounts, again);
+      setF((x) => ({ m: g.amount ? String(g.amount) : x.m, u: g.utr ?? x.u, a: g.accountId ?? x.a, t: g.time ?? x.t }));
+      setNote(g.found.length ? `Filled from the screenshot: ${g.found.join(", ")}. Check every field against the image before saving.` : "Could not find the details in the screenshot. Enter them by hand.");
     } catch (e) { setNote((e as Error).message); }
     setBusy(false);
   };
@@ -123,7 +114,7 @@ function DetailsForm({ p, canAct }: { p: Payment; canAct: boolean }) {
           <label><span className="label">Time on screenshot (IST)</span><input type="datetime-local" className="input" value={f.t} onChange={set("t")} required /></label>
           <div className="col-span-2 flex gap-2 items-center">
             <button className="btn btn-primary">Save and check</button>
-            {supabase && <button type="button" className="btn" disabled={busy} onClick={read}>{busy ? "Reading…" : "Read screenshot again"}</button>}
+            {supabase && <button type="button" className="btn" disabled={busy} onClick={() => read(true)}>{busy ? "Reading…" : "Read screenshot again"}</button>}
           </div>
           {note && <p className="col-span-2 text-xs text-mute" role="status">{note}</p>}
           <div className="col-span-2"><ErrorText text={err} /></div>

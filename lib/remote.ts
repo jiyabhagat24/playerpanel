@@ -87,6 +87,16 @@ export async function loadAll(sb: SupabaseClient, meId: string): Promise<DB> {
   return db as DB;
 }
 
+/** Fast path for live updates: just the payments (with their verification logs), the same way loadAll builds them. */
+export async function loadPayments(sb: SupabaseClient): Promise<DB["payments"]> {
+  const sp = SPECS.find((x) => x.table === "payments")!;
+  const [rows, logs] = await Promise.all([fetchAll(sb, "payments", "created_at"), fetchAll(sb, "payment_verification_logs", "timestamp", 5000)]);
+  const pays = rows.map(sp.from).filter((x: any) => !String(x.proofUrl ?? "").includes("/fwd-")) as DB["payments"];
+  const byId = new Map(pays.map((x) => [x.id, x]));
+  for (const l of logs) byId.get(l.payment_id)?.log.push({ action: l.action, adminId: l.admin_id, reason: s(l.reason), ts: l.timestamp });
+  return pays;
+}
+
 /** Write only what changed between two snapshots. Append-only tables only ever receive inserts. */
 /** Tables are written in waves: a table only waits for the tables it points at, and each wave runs in parallel. */
 const WAVES = [
