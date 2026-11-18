@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { dt, inr } from "@/lib/format";
 import { Card, ErrorText, Field, Overlay } from "./ui";
 
-type In = { id: string; amount: number; from: string | null; ref: string | null; at: string; status: "pending" | "confirmed" | "disputed" | null };
+type In = { id: string; amount: number; from: string | null; ref: string | null; at: string; status: "pending" | "confirmed" | "disputed" | null; auto?: boolean };
 type Out = { id: string; amount: number; ref: string | null; at: string; status: In["status"] };
 const STATUS: Record<string, [string, string]> = {
   pending: ["Waiting for confirmation", "bg-orange-500/15 text-orange-700 dark:text-orange-300"],
@@ -65,6 +65,7 @@ export default function PlayerTransfers() {
             <div className="min-w-0 flex-1">
               <p className="text-[15px]">Did you receive <b>{inr(t.amount)}</b> from <b>{t.from ?? "another player"}</b>?</p>
               <p className="text-xs text-mute mt-0.5">{dt(t.at)}{t.ref ? ` · UTR ${t.ref}` : ""}</p>
+              <p className="text-xs text-mute mt-1">No reply within 24 hours counts as received ({Math.max(1, Math.ceil((864e5 - (Date.now() - new Date(t.at).getTime())) / 36e5))}h left).</p>
               <div className="flex flex-wrap gap-2 mt-3">
                 <button className="btn btn-primary !bg-emerald-600 !border-emerald-600 !text-white" disabled={busy} onClick={() => answer(t, true)}><Check size={15} aria-hidden />Yes, received</button>
                 <button className="btn btn-danger" disabled={busy} onClick={() => { setNote(""); setErr(""); setNo(t); }}><X size={15} aria-hidden />No, not received</button>
@@ -80,7 +81,7 @@ export default function PlayerTransfers() {
               {t.dir === "in" ? <ArrowDownLeft size={15} className="text-mute" aria-hidden /> : <ArrowUpRight size={15} className="text-mute" aria-hidden />}
               <span className="font-semibold tabular-nums">{inr(t.amount)}</span>
               <span className="text-mute text-[13px] flex-1 min-w-0 truncate">{t.dir === "in" ? `from ${t.from ?? "a player"}` : "you paid"} · {dt(t.at)}</span>
-              <Pill s={t.status} />
+              {"auto" in t && t.auto ? <span className="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Confirmed (no reply)</span> : <Pill s={t.status} />}
             </li>))}
         </ul>
       ) : !pending.length && live ? <p className="text-mute text-[13px]">Nothing yet.</p> : null}

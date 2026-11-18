@@ -124,8 +124,7 @@ export default function CashoutPage() {
                   <td className="td tabular-nums font-semibold">{inr(pending)}
                     <div className="h-1.5 w-20 bg-panel2 rounded mt-1"><div className="h-1.5 rounded bg-brand" style={{ width: `${Math.min(100, (paid / c.amount) * 100)}%` }} /></div></td>
                   <td className="td">{c.status === "cancelled" ? <Badge tone="gray">Cancelled</Badge> : done ? <Badge tone="green">Paid</Badge> : c.status === "hold" ? <Badge tone="violet">Hold</Badge> : <Badge tone="amber">Pending</Badge>}
-                    {pays.some((p) => p.cashout_id === c.id && !p.voided_at && p.receiver_status === "disputed") && <div className="mt-1"><Badge tone="red">Player says not received</Badge></div>}
-                    {pays.some((p) => p.cashout_id === c.id && !p.voided_at && p.receiver_status === "pending") && <div className="mt-1"><Badge tone="amber">Waiting for player to confirm</Badge></div>}</td>
+                    {pays.some((p) => p.cashout_id === c.id && !p.voided_at && p.receiver_status === "disputed") && <div className="mt-1"><Badge tone="red">Player says not received</Badge></div>}</td>
                   <td className="td text-mute text-xs">{ago(c.created_at)}</td>
                   <td className="td"><span className="flex gap-1 flex-wrap">
                     {c.status !== "cancelled" && !done && <button className="btn btn-primary" onClick={() => { setErr(""); setPayFor(c); }}>Add payment</button>}
@@ -142,7 +141,7 @@ export default function CashoutPage() {
                       p.kind === "buyin" ? who(p.from_player_id) : "—", p.reference || "—",
                       p.receiver_status === "confirmed" ? <Badge key="r" tone="green">Confirmed by player</Badge>
                         : p.receiver_status === "disputed" ? <span key="r"><Badge tone="red">Not received</Badge>{p.receiver_note && <div className="text-xs text-mute mt-1 whitespace-normal">"{p.receiver_note}"</div>}</span>
-                        : p.receiver_status === "pending" ? <Badge key="r" tone="amber">Waiting</Badge> : "—",
+                        : p.receiver_status === "pending" ? (Date.now() - new Date(p.created_at).getTime() > 864e5 ? <Badge key="r" tone="green">Confirmed (no reply in 24h)</Badge> : <Badge key="r" tone="gray">Waiting (auto in 24h)</Badge>) : "—",
                       p.proof_path ? <button key="s" className="btn" onClick={() => viewProof(p.proof_path!)}>View</button> : "—",
                       db.admins.find((a) => a.id === p.created_by)?.name ?? (p.kind === "buyin" && !p.created_by ? "Player" : "—"),
                       p.voided_at ? <Badge key="v" tone="gray">Voided: {p.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(p); }}>Void</button> : "", <DeleteRecord key="x" table="cashout_payments" id={p.id} what="cashout payment" onDone={load} />])} />)}
