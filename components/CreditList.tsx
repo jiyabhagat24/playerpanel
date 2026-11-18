@@ -36,7 +36,8 @@ export default function CreditList() {
     if (!(c.playerId && cleared(c))) r.owed = sumMoney([r.owed, c.amount]);
     byKey.set(key, r);
   }
-  const rows = [...byKey.values()].sort((a, b) => a.first.localeCompare(b.first));
+  // Highest credit first; equal amounts by name.
+  const rows = [...byKey.values()].sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name));
   const groups = PLAYER_GROUPS.map(([g, label]) => {
     const list = rows.filter((r) => r.group === g);
     return { g, label, list, total: sumMoney(list.map((r) => r.owed)) };
@@ -57,7 +58,7 @@ export default function CreditList() {
                 <span className="text-xs text-mute tabular-nums">{x.list.length} · {inr(x.total)}</span>
               </div>
               {x.list.length ? (
-                <ol className="space-y-0.5">
+                <ol className="space-y-0.5 list-none p-0 m-0">
                   {x.list.map((r, i) => (
                     <li key={r.key} className="flex items-baseline gap-2 py-1 border-t border-line/40 first:border-0">
                       <span className="w-6 text-right text-mute tabular-nums text-xs">{i + 1}.</span>
