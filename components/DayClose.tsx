@@ -8,7 +8,7 @@ import { addDays, bizDay, bizDayEnd, dt, inr, label, abc } from "@/lib/format";
 import { money, sumMoney } from "@/lib/calc";
 
 interface Cashout { id: string; player_id: string | null; display_name: string; amount: number; status: "open" | "hold" | "cancelled"; created_at: string }
-interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin"; amount: number; from_player_id: string | null; created_at: string; voided_at: string | null }
+interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin" | "self"; amount: number; from_player_id: string | null; created_at: string; voided_at: string | null }
 interface Bonus { id: string; player_id: string; kind: string; amount: number; note: string | null; given_at: string; voided_at: string | null }
 
 /**
@@ -54,7 +54,7 @@ export function DayClose() {
 
   // 2. Cashout we paid that day.
   const cashoutOf = (id: string) => cos.find((c) => c.id === id);
-  const payouts = pays.filter((p) => p.kind === "payout" && !p.voided_at && bizDay(p.created_at) === day && mine(cashoutOf(p.cashout_id)?.player_id ?? null));
+  const payouts = pays.filter((p) => (p.kind === "payout" || p.kind === "self") && !p.voided_at && bizDay(p.created_at) === day && mine(cashoutOf(p.cashout_id)?.player_id ?? null));
   const paidOut = sumMoney(payouts.map((p) => p.amount));
 
   // 3. Cashouts still pending when the day closed (asked for before then, not fully paid by then).
@@ -96,7 +96,7 @@ export function DayClose() {
           <p className="text-xs text-mute mb-3">{dayLabel}{day === today ? " (today, still open)" : ""} · {player === "all" ? "All players" : who(player)}{!loaded ? " · Loading…" : ""}{err ? " · " + err : ""}</p>
           <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
             <Stat label="Collection" value={inr(collection)} hint="Money players added that day" />
-            <Stat label="Cashout paid" value={inr(paidOut)} hint="Money we paid out that day" />
+            <Stat label="Cashout paid" value={inr(paidOut)} hint="Paid on our UPI + self cashouts that day" />
             <Stat label="Pending cashouts" value={inr(pendingTotal)} tone={pendingTotal > 0 ? "text-orange-600 dark:text-orange-300" : ""} hint={holdTotal ? `At day end, incl. ${inr(holdTotal)} on hold` : "Still to pay at day end"} />
             <Stat label="Credit pending" value={inr(creditPending)} tone={creditPending > 0 ? "text-orange-600 dark:text-orange-300" : ""} hint={`Of ${inr(creditAll)} given till day end`} />
             <Stat label="Freebies & bonuses" value={inr(givenTotal)} hint={split} />

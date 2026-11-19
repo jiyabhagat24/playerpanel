@@ -17,7 +17,7 @@ export default function StatementImport() {
   const [rows, setRows] = useState<string[][]>([]); const [fileName, setFileName] = useState("");
   const [cols, setCols] = useState<Cols>({ utr: -1, amount: -1, date: -1, time: -1 });
   const [acct, setAcct] = useState(accounts[0]?.id ?? "");
-  const [err, setErr] = useState(""); const [result, setResult] = useState<{ added: number; skipped: number; verified: string[] } | null>(null);
+  const [err, setErr] = useState(""); const [result, setResult] = useState<{ added: number; skipped: number; verified: string[]; confirmed: string[]; missing: string[] } | null>(null);
   const header = rows[0] ?? [];
 
   const load = async (file?: File) => {
@@ -43,8 +43,8 @@ export default function StatementImport() {
     try { localStorage.setItem(KEY + header.join("|"), JSON.stringify({ ...cols, acct })); } catch {}
     const r = importStatement(usable.map((x) => ({ accountId: acct, utr: x.utr, amount: x.amount, ts: x.ts! })));
     if (!r.ok) { setErr((r as { error: string }).error); return; }
-    setResult({ added: r.added ?? 0, skipped: r.skipped ?? 0, verified: r.verified ?? [] });
-    notify(`Statement imported · ${r.verified?.length ?? 0} payments verified`);
+    setResult({ added: r.added ?? 0, skipped: r.skipped ?? 0, verified: r.verified ?? [], confirmed: r.confirmed ?? [], missing: r.missing ?? [] });
+    notify(r.missing?.length ? `Statement imported · ${r.missing.length} accepted payments NOT in the statement` : "Statement imported");
   };
   const reset = () => { setRows([]); setFileName(""); setResult(null); setErr(""); };
   const pick = (k: keyof Cols, label: string, optional?: boolean) => (
@@ -70,7 +70,9 @@ export default function StatementImport() {
         ) : result ? (
           <div className="grid gap-3">
             <p className="text-[15px]"><b>{result.added}</b> new bank records added{result.skipped ? <>, <b>{result.skipped}</b> skipped (already recorded or not money received)</> : null}.</p>
-            <p className="text-[15px]">{result.verified.length ? <><b className="text-emerald-600 dark:text-emerald-400">{result.verified.length} payments verified automatically:</b> {result.verified.join(", ")}</> : "No waiting payments matched exactly. Open them in Verification to see why."}</p>
+            {result.confirmed.length > 0 && <p className="text-[15px]"><b className="text-emerald-600 dark:text-emerald-400">{result.confirmed.length} accepted payments confirmed:</b> {result.confirmed.join(", ")}</p>}
+            {result.missing.length > 0 && <p className="text-[15px] rounded-xl px-3 py-2 bg-red-500/10 text-red-700 dark:text-red-300"><b>{result.missing.length} accepted payments are NOT in this statement:</b> {result.missing.join(", ")}. They are listed on Verification under "Not in bank statement".</p>}
+            <p className="text-[15px]">{result.verified.length ? <><b className="text-emerald-600 dark:text-emerald-400">{result.verified.length} payments verified automatically:</b> {result.verified.join(", ")}</> : "No waiting payments matched exactly."}</p>
             <div className="flex justify-end gap-2"><button className="btn" onClick={reset}>Upload another</button><button className="btn btn-primary" onClick={() => setOpen(false)}>Done</button></div>
           </div>
         ) : (

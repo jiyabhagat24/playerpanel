@@ -9,7 +9,7 @@ import { PROOF_BUCKET, supabase } from "@/lib/supabase";
 import { ago, dt, inr, abc } from "@/lib/format";
 
 interface Cashout { id: string; player_id: string | null; display_name: string; clubgg_username: string | null; upi_id: string; amount: number; status: "open" | "hold" | "cancelled"; note: string | null; created_at: string }
-interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin"; amount: number; from_player_id: string | null; reference: string | null; proof_path: string | null; created_by: string | null; created_at: string; voided_at: string | null; void_reason: string | null; receiver_status?: "pending" | "confirmed" | "disputed" | null; receiver_note?: string | null }
+interface Pay { id: string; cashout_id: string; kind: "payout" | "buyin" | "self"; amount: number; from_player_id: string | null; reference: string | null; proof_path: string | null; created_by: string | null; created_at: string; voided_at: string | null; void_reason: string | null; receiver_status?: "pending" | "confirmed" | "disputed" | null; receiver_note?: string | null }
 
 export default function CashoutPage() {
   const { db, live, allowed, role, notify } = useStore();
@@ -137,7 +137,7 @@ export default function CashoutPage() {
                 {open === c.id && <tr><td colSpan={9} className="td bg-[rgb(var(--panel2)/.3)]">
                   {pays.filter((p) => p.cashout_id === c.id).length === 0 ? <span className="text-mute">No payments yet.</span> : (
                     <Table head={["When", "Type", "Amount", "From", "Reference", "Receiver check", "Screenshot", "By", "", ""]} rows={pays.filter((p) => p.cashout_id === c.id).map((p) => [
-                      dt(p.created_at), p.kind === "payout" ? "We paid" : "Player buy-in", <span key="a" className={p.voided_at ? "line-through text-mute" : ""}>{inr(p.amount)}</span>,
+                      dt(p.created_at), p.kind === "payout" ? "Paid on our UPI" : p.kind === "self" ? "Self cashout" : "Paid on player's UPI", <span key="a" className={p.voided_at ? "line-through text-mute" : ""}>{inr(p.amount)}</span>,
                       p.kind === "buyin" ? who(p.from_player_id) : "—", p.reference || "—",
                       p.receiver_status === "confirmed" ? <Badge key="r" tone="green">Confirmed by player</Badge>
                         : p.receiver_status === "disputed" ? <span key="r"><Badge tone="red">Not received</Badge>{p.receiver_note && <div className="text-xs text-mute mt-1 whitespace-normal">"{p.receiver_note}"</div>}</span>
@@ -169,7 +169,7 @@ export default function CashoutPage() {
         <Overlay title={`Payment for ${payFor.display_name}`} onClose={() => setPayFor(null)} wide>
           <p className="text-mute mb-3">Pending {inr(left)} of {inr(payFor.amount)} · UPI <span className="font-mono">{payFor.upi_id}</span></p>
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); addPayment(payFor, new FormData(e.currentTarget)); }}>
-            <Field label="Type"><select name="kind" className="input"><option value="payout">We paid this player</option><option value="buyin">Another player paid this UPI (buy-in)</option></select></Field>
+            <Field label="Type"><select name="kind" className="input"><option value="payout">Paid on our UPI</option><option value="buyin">Paid on player's UPI (by another player)</option><option value="self">Self cashout (player took it themselves)</option></select></Field>
             <Field label="Amount (₹)"><input name="amount" type="number" min="1" max={left} step="0.01" defaultValue={left} className="input" required /></Field>
             <Field label="Paying player (for buy-in)"><select name="from" className="input"><option value="">—</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
             <Field label="UTR / reference (optional)"><input name="ref" className="input font-mono" /></Field>

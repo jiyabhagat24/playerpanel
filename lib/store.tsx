@@ -30,10 +30,12 @@ interface Ctx {
   updatePlayer: (id: string, patch: Partial<Player>, reason: string) => Res;
   addPayment: (x: { playerId: string; accountId: string; amount: number; utr: string; paymentTs: string; proofUrl: string | null }) => Res;
   fillPaymentDetails: (id: string, x: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
+  /** Accept a payment (optionally saving the screenshot details first) in one save, so the two can't race. */
+  acceptPayment: (id: string, x?: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
   decidePayment: (id: string, action: "verify" | "reject" | "review" | "flag_proof", reason: string) => Res;
   addMerchantTxn: (x: { accountId: string; utr: string; amount: number; ts: string }) => Res;
   /** Statement upload: add the bank rows, then verify every waiting payment that now matches exactly. */
-  importStatement: (rows: { accountId: string; utr: string; amount: number; ts: string }[]) => Res & { added?: number; skipped?: number; verified?: string[] };
+  importStatement: (rows: { accountId: string; utr: string; amount: number; ts: string }[]) => Res & { added?: number; skipped?: number; verified?: string[]; confirmed?: string[]; missing?: string[] };
   setRake: (playerId: string, weekStart: string, rake: number) => Res;
   addCredit: (x: { playerId: string; holderName?: string; group?: PlayerGroup; amount: number; date: string; reason: string; notes: string }) => Res;
   /**
@@ -257,6 +259,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else if (c.flags.some((f) => ["Amount mismatch", "UTR mismatch", "Time mismatch", "Account mismatch"].includes(f))) p.status = "mismatch";
       A(n, "payment", id, "details entered", "", `${inr(p.amount)} · ${p.status}`);
     }),
+    acceptPayment: (id, x) => mutate("verify_payment", (n) => {
+      const p = n.payments.find((y) => y.id === id); if (!p) return "Payment not found.";
+      if (p.status === "verified") return "This payment is already accepted.";
+      if (p.status === "rejected") return "This payment is already rejected.";
+      if (x) {
+        if (!(x.amount > 0)) return "Amount must be greater than 0.";
+        if (!/^[A-Za-z0-9]{6,40}$/.test(x.utr.trim())) return "UTR must be 6-40 letters/numbers.";
+        if (!x.accountId) return "Choose the payment account.";
+        Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs });
+      }
+      const c = checkPayment(n, p);
+      if (c.flags.includes("Details needed")) return "Enter the amount and UTR first.";
+      if (c.flags.includes("Duplicate UTR") || c.flags.includes("Already used transaction")) return "This UTR is already used by another payment. Reject it, or check the UTR.";
+      const prev = p.status;
+      p.status = "verified"; p.verifiedBy = n.currentAdminId; p.verifiedAt = nowIso();
+      // A bank record that already matches exactly is linked now; otherwise the day's statement upload confirms it later.
+      if (c.txn && !c.flags.some((f) => ["Amount mismatch", "Account mismatch", "Time mismatch"].includes(f))) c.txn.usedBy = p.id;
+      L(n, p.playerId, "deposit", p.amount, p.code, `Verified deposit · UTR ${p.utr}`);
+      p.log.unshift({ action: "accepted", adminId: n.currentAdminId, reason: "", ts: nowIso() });
+      A(n, "payment", id, "accepted", prev, `${inr(p.amount)} · UTR ${p.utr}`);
+    }),
     decidePayment: (id, action, reason) => mutate("verify_payment", (n) => {
       const p = n.payments.find((x) => x.id === id); if (!p) return "Payment not found.";
       const prev = p.status;
@@ -268,11 +291,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (p.status === "verified") return "This payment is already verified and cannot be verified again.";
       if (p.status === "rejected" && action !== "review") return "This payment is already rejected.";
       if (action === "verify") {
+        // Accept from the checked screenshot. The day's statement upload confirms it later (or flags it as not found).
         const c = checkPayment(n, p);
-        if (c.blocking || !c.txn) return "Resolve the flags first: " + c.flags.join(", ") + ". Verification requires a matching merchant record.";
-        if (p.proofSuspect && !reason.trim()) return "Proof was flagged; add a note explaining why the merchant record is enough.";
+        if (c.flags.includes("Details needed")) return "Enter the amount and UTR first.";
+        if (c.flags.includes("Duplicate UTR") || c.flags.includes("Already used transaction")) return "This UTR is already used by another payment. Reject it, or check the UTR.";
         p.status = "verified"; p.verifiedBy = n.currentAdminId; p.verifiedAt = nowIso();
-        c.txn.usedBy = p.id;
+        // If a bank record already matches exactly, link it now (confirmed straight away).
+        if (c.txn && !c.flags.some((f) => ["Amount mismatch", "Account mismatch", "Time mismatch"].includes(f))) c.txn.usedBy = p.id;
         L(n, p.playerId, "deposit", p.amount, p.code, `Verified deposit · UTR ${p.utr}`);
       } else if (action === "reject") {
         if (!reason.trim()) return "A rejection reason is required.";
@@ -284,7 +309,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       A(n, "payment", id, action, prev, p.status, reason);
     }),
     importStatement: (rows) => {
-      let added = 0, skipped = 0; const verified: string[] = [];
+      let added = 0, skipped = 0; const verified: string[] = []; const confirmed: string[] = []; const missing: string[] = [];
       const r = mutate("merchant_records", (n) => {
         for (const x of rows) {
           if (!(x.amount > 0) || !x.utr.trim() || n.merchant.some((t) => t.utr.toUpperCase() === x.utr.trim().toUpperCase())) { skipped++; continue; }
@@ -302,8 +327,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           A(n, "payment", p.id, "verify", prev, p.status, "Matched on uploaded statement");
           verified.push(p.code);
         }
+        // Payments the team already accepted: confirm the ones found in the statement (same UTR, amount and account).
+        const used = new Set(n.merchant.map((t) => t.usedBy).filter(Boolean));
+        const latest: Record<string, string> = {}; // per account: a statement only speaks for its own account
+        for (const x of rows) if (!latest[x.accountId] || x.ts > latest[x.accountId]) latest[x.accountId] = x.ts;
+        for (const p of n.payments.filter((y) => y.status === "verified" && !used.has(y.id))) {
+          const t = n.merchant.find((m) => !m.usedBy && m.utr.toUpperCase() === p.utr.trim().toUpperCase());
+          if (t && Math.round(t.amount * 100) === Math.round(p.amount * 100) && t.accountId === p.accountId) {
+            t.usedBy = p.id; confirmed.push(p.code);
+            p.log.unshift({ action: "confirmed in bank statement", adminId: n.currentAdminId, reason: "", ts: nowIso() });
+          } else if (latest[p.accountId] && p.paymentTs <= latest[p.accountId]) missing.push(p.code); // the statement covers this time but the money isn't in it
+        }
       });
-      return { ...r, added, skipped, verified };
+      return { ...r, added, skipped, verified, confirmed, missing };
     },
     addMerchantTxn: (x) => mutate("merchant_records", (n) => {
       if (!(x.amount > 0)) return "Amount must be greater than 0.";

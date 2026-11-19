@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu, Search } from "lucide-react";
+import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu, Search, ClipboardCheck } from "lucide-react";
 import { motion } from "motion/react";
 import { Toaster, toast as sonner } from "sonner";
 import CommandPalette from "./CommandPalette";
@@ -28,6 +28,7 @@ const NAV = [
   { href: "/payments", name: "Payments", icon: CreditCard, group: "Records" },
   { href: "/verification", name: "Verification", icon: ShieldCheck, badge: "queue" },
   { href: "/ledger", name: "All Transactions", icon: BookOpen },
+  { href: "/day-closing", name: "Day closing", icon: ClipboardCheck },
   { href: "/support", name: "Support", icon: LifeBuoy },
   { href: "/settings", name: "Settings", icon: Settings, group: "Admin" },
 ];

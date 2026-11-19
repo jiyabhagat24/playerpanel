@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 
 const port = process.env.PORT || "3100";
-const routes = ["/", "/players", "/payments", "/verification", "/cashout", "/chat", "/rake", "/rakeback", "/credits", "/settlement", "/ledger", "/support", "/settings"];
+const routes = ["/", "/players", "/payments", "/verification", "/cashout", "/chat", "/rake", "/rakeback", "/credits", "/settlement", "/ledger", "/day-closing", "/support", "/settings"];
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 
 const child = spawn(process.execPath, [next, "dev", "-p", port], { stdio: "inherit", env: process.env });

@@ -1,92 +1,95 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Gift, Percent, Sparkles } from "lucide-react";
 import { Badge, Card, Confirm, Empty, ErrorText, Field, Overlay, Stat, Table, useOnDataChange } from "./ui";
 import { useStore } from "@/lib/store";
 import { DeleteRecord } from "@/components/DeleteRecord";
 import { sumMoney } from "@/lib/calc";
 import { supabase } from "@/lib/supabase";
-import { bizDay, dt, inr, label, abc } from "@/lib/format";
+import { bizDay, dt, inr, abc } from "@/lib/format";
 
-interface Bonus { id: string; player_id: string; kind: "rakeback" | "freebie" | "other"; amount: number; note: string | null; given_by: string | null; given_at: string; voided_at: string | null; void_reason: string | null }
+type Kind = "rakeback" | "freebie" | "other";
+interface Bonus { id: string; player_id: string; kind: Kind; amount: number; note: string | null; given_by: string | null; given_at: string; voided_at: string | null; void_reason: string | null }
 const TONE = { rakeback: "violet", freebie: "green", other: "gray" } as const;
+const NAME: Record<Kind, string> = { rakeback: "Rakeback", freebie: "Freebie", other: "Bonus" };
 
-/** Rakeback / freebie / bonus log. Entries are never edited; an admin voids a mistake with a reason. */
+/** Issue rakeback, freebies and bonuses, and see one business day's records (12 PM to 6 AM IST). Entries are never edited; an admin voids a mistake. */
 export function Freebies() {
   const { db, live, allowed, role, notify } = useStore();
   const [rows, setRows] = useState<Bonus[]>([]);
-  const [kind, setKind] = useState("all"); const [player, setPlayer] = useState("all");
-  const [adding, setAdding] = useState(false); const [voiding, setVoiding] = useState<Bonus | null>(null); const [reason, setReason] = useState("");
+  const [day, setDay] = useState(bizDay()); const [player, setPlayer] = useState("all");
+  const [issuing, setIssuing] = useState<Kind | null>(null); const [voiding, setVoiding] = useState<Bonus | null>(null); const [reason, setReason] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.from("bonuses").select("*").order("given_at", { ascending: false }).limit(1000);
+    const { data, error } = await supabase.from("bonuses").select("*").order("given_at", { ascending: false }).limit(2000);
     if (error) setErr(error.message); else setRows((data ?? []).map((b) => ({ ...b, amount: Number(b.amount) })) as Bonus[]);
     setLoaded(true);
   }, []);
   useEffect(() => { load(); }, [load]);
   useOnDataChange(load);
 
-  if (!live) return <Card title="Freebies & bonuses"><Empty text="Available once the app is connected to Supabase." /></Card>;
+  if (!live) return <Card title="Rakeback & freebies"><Empty text="Available once the app is connected to Supabase." /></Card>;
   if (!allowed("support")) return null;
 
-  const valid = rows.filter((b) => !b.voided_at);
-  const sum = (k?: string) => sumMoney(valid.filter((b) => !k || b.kind === k).map((b) => b.amount));
-  const istDay = (iso: string) => bizDay(iso); // panel day = 12 PM to 6 AM IST
-  const today = bizDay();
-  const todayTotal = sumMoney(valid.filter((b) => istDay(b.given_at) === today).map((b) => b.amount));
+  const ofDay = rows.filter((b) => bizDay(b.given_at) === day);
+  const valid = ofDay.filter((b) => !b.voided_at);
+  const sum = (k?: Kind) => sumMoney(valid.filter((b) => !k || b.kind === k).map((b) => b.amount));
   const name = (id: string) => db.players.find((p) => p.id === id)?.name ?? "—";
-  const shown = rows.filter((b) => (kind === "all" || b.kind === kind) && (player === "all" || b.player_id === player));
+  const shown = ofDay.filter((b) => player === "all" || b.player_id === player);
+  const isToday = day === bizDay();
 
   const add = async (f: FormData) => {
     setBusy(true); setErr("");
-    const { error } = await supabase!.from("bonuses").insert({ player_id: String(f.get("player")), kind: String(f.get("kind")), amount: Number(f.get("amount")), note: String(f.get("note") || "").trim() || null });
+    const { error } = await supabase!.from("bonuses").insert({ player_id: String(f.get("player")), kind: issuing, amount: Number(f.get("amount")), note: String(f.get("note") || "").trim() || null });
     setBusy(false);
     if (error) { setErr(error.message); return; }
-    setAdding(false); notify("Recorded"); await load();
+    notify(`${NAME[issuing!]} issued`); setIssuing(null); setDay(bizDay()); await load();
   };
   const doVoid = async (b: Bonus) => {
     const { error } = await supabase!.from("bonuses").update({ voided_at: new Date().toISOString(), void_reason: reason.trim() }).eq("id", b.id);
     if (error) setErr(error.message); else { setReason(""); notify("Voided"); await load(); }
   };
+  const issue = (k: Kind, Icon: typeof Gift, primary?: boolean) => (
+    <button className={`btn ${primary ? "btn-primary" : ""}`} onClick={() => { setErr(""); setIssuing(k); }}><Icon size={14} aria-hidden />Issue {NAME[k].toLowerCase()}</button>);
 
   return (
     <>
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-4">
-        <Stat label="Given today" value={inr(todayTotal)} hint="Bonuses given today" />
-        <Stat label="Rakeback given (all time)" value={inr(sum("rakeback"))} hint="Rakeback paid as a bonus" />
-        <Stat label="Freebies (all time)" value={inr(sum("freebie"))} hint="Free chips given" />
-        <Stat label="Other (all time)" value={inr(sum("other"))} hint="Other bonuses given" />
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        {issue("rakeback", Percent, true)}{issue("freebie", Gift)}{issue("other", Sparkles)}
+        <input type="date" className="input !w-auto ml-auto" value={day} max={bizDay()} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Business day" />
       </div>
-      <Card title="Freebies & bonuses given" sub="Record each one when it is given. Entries can't be edited; an admin can void a mistake." pad={false}
-        actions={<button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Record bonus</button>}>
-        <div className="flex flex-wrap gap-2 p-3">
-          <select className="input !w-auto" value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Type"><option value="all">All types</option><option value="rakeback">Rakeback</option><option value="freebie">Freebie</option><option value="other">Other</option></select>
-          <select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        </div>
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-4">
+        <Stat label="Rakeback" value={inr(sum("rakeback"))} hint={isToday ? "Given today" : "Given this day"} />
+        <Stat label="Freebies" value={inr(sum("freebie"))} hint={isToday ? "Given today" : "Given this day"} />
+        <Stat label="Bonuses" value={inr(sum("other"))} hint={isToday ? "Given today" : "Given this day"} />
+        <Stat label="Total" value={inr(sum())} hint="All three together" />
+      </div>
+      <Card title={isToday ? "Given today" : `Given on ${new Date(day + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`}
+        sub="Business day 12 PM to 6 AM. Entries can't be edited; an admin can void a mistake." pad={false}
+        actions={<select className="input !w-auto" value={player} onChange={(e) => setPlayer(e.target.value)} aria-label="Player"><option value="all">All players</option>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}>
         <ErrorText text={err} />
-        <Table head={["When", "Player", "Type", "Amount", "Note", "Given by", "", ""]} empty={loaded ? "Nothing recorded yet." : "Loading…"}
-          rows={shown.map((b) => [dt(b.given_at), <span key="p" className="font-medium">{name(b.player_id)}</span>, <Badge key="k" tone={TONE[b.kind]}>{label(b.kind)}</Badge>,
+        <Table head={["Time", "Player", "Type", "Amount", "Note", "Given by", "", ""]} empty={loaded ? "Nothing given on this day." : "Loading…"}
+          rows={shown.map((b) => [dt(b.given_at), <span key="p" className="font-medium">{name(b.player_id)}</span>, <Badge key="k" tone={TONE[b.kind]}>{NAME[b.kind]}</Badge>,
             <span key="a" className={b.voided_at ? "line-through text-mute" : "tabular-nums"}>{inr(b.amount)}</span>, b.note || "—", db.admins.find((a) => a.id === b.given_by)?.name ?? "—",
             b.voided_at ? <Badge key="v" tone="gray">Voided: {b.void_reason}</Badge> : role === "admin" ? <button key="v" className="btn btn-danger" onClick={() => { setReason(""); setVoiding(b); }}>Void</button> : "", <DeleteRecord key="x" table="bonuses" id={b.id} what="entry" onDone={load} />])} />
       </Card>
-      {adding && (
-        <Overlay title="Record rakeback / freebie" onClose={() => setAdding(false)}>
-          <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); add(new FormData(e.currentTarget)); }}>
-            <Field label="Player" span><select name="player" className="input" required>{abc(db.players).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
-            <Field label="Type"><select name="kind" className="input"><option value="freebie">Freebie</option><option value="rakeback">Rakeback</option><option value="other">Other</option></select></Field>
-            <Field label="Amount (₹)"><input name="amount" type="number" min="1" step="0.01" className="input" required /></Field>
-            <Field label="Note" span><input name="note" className="input" placeholder="Optional" /></Field>
-            <div className="col-span-2 flex justify-end gap-2"><button type="button" className="btn" onClick={() => setAdding(false)}>Cancel</button><button className="btn btn-primary" disabled={busy}>Record</button></div>
-            <div className="col-span-2"><ErrorText text={err} /></div>
+      {issuing && (
+        <Overlay title={`Issue ${NAME[issuing].toLowerCase()}`} onClose={() => setIssuing(null)}>
+          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); add(new FormData(e.currentTarget)); }}>
+            <Field label="Player"><select name="player" className="input" required>{abc(db.players.filter((p) => !p.deletedAt)).map((p) => <option key={p.id} value={p.id}>{p.name} · {p.code}</option>)}</select></Field>
+            <Field label="Amount (₹)"><input name="amount" type="number" inputMode="decimal" min="1" step="0.01" className="input" required autoFocus placeholder="Enter amount" /></Field>
+            <Field label="Note"><input name="note" className="input" placeholder="Optional" /></Field>
+            <ErrorText text={err} />
+            <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setIssuing(null)}>Cancel</button><button className="btn btn-primary" disabled={busy}>{busy ? "Saving…" : `Issue ${NAME[issuing].toLowerCase()}`}</button></div>
           </form>
         </Overlay>
       )}
       {voiding && (
         <Confirm title="Void this entry?" confirm="Void entry" danger onClose={() => setVoiding(null)}
-          body={<><p>{label(voiding.kind)} of {inr(voiding.amount)} for {name(voiding.player_id)} will be struck through and no longer counted.</p><textarea className="input mt-3" rows={2} placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" /></>}
+          body={<><p>{NAME[voiding.kind]} of {inr(voiding.amount)} for {name(voiding.player_id)} will be struck through and no longer counted.</p><textarea className="input mt-3" rows={2} placeholder="Reason (required)" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Reason" /></>}
           onConfirm={() => { if (!reason.trim()) return "A reason is required."; doVoid(voiding); }} />
       )}
     </>
