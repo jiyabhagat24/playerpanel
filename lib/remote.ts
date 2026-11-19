@@ -101,8 +101,10 @@ export async function loadPayments(sb: SupabaseClient): Promise<DB["payments"]> 
 /** Tables are written in waves: a table only waits for the tables it points at, and each wave runs in parallel. */
 const WAVES = [
   ["admins", "players", "payment_accounts"],
+  // Bank records before payments: accepting a payment to our account needs its bank record saved first (database rule).
+  ["merchant_transactions"],
   ["payments", "rake_records", "credits", "rakeback_calculations", "support_tickets", "ledger_entries", "audit_logs"],
-  ["merchant_transactions", "settlements"],
+  ["settlements"],
 ];
 export async function syncChanges(sb: SupabaseClient, prev: DB, next: DB) {
   for (const wave of WAVES) {

@@ -29,7 +29,7 @@ interface Ctx {
   addPlayer: (p: Omit<Player, "id" | "createdAt">) => Res;
   updatePlayer: (id: string, patch: Partial<Player>, reason: string) => Res;
   addPayment: (x: { playerId: string; accountId: string; amount: number; utr: string; paymentTs: string; proofUrl: string | null }) => Res;
-  fillPaymentDetails: (id: string, x: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
+  fillPaymentDetails: (id: string, x: { accountId: string; amount: number; utr: string; paymentTs: string; paidTo?: string }) => Res;
   /** Accept a payment (optionally saving the screenshot details first) in one save, so the two can't race. */
   acceptPayment: (id: string, x?: { accountId: string; amount: number; utr: string; paymentTs: string; paidTo?: string }) => Res;
   decidePayment: (id: string, action: "verify" | "reject" | "review" | "flag_proof", reason: string) => Res;
@@ -253,7 +253,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!(x.amount > 0)) return "Amount must be greater than 0.";
       if (!/^[A-Za-z0-9]{6,40}$/.test(x.utr.trim())) return "UTR must be 6-40 letters/numbers.";
       if (!x.accountId) return "Choose the payment account.";
-      Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs, status: "pending" as const });
+      Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs, paidTo: x.paidTo ?? p.paidTo ?? null, status: "pending" as const });
       const c = checkPayment(n, p);
       if (c.flags.includes("Duplicate UTR") || c.flags.includes("Already used transaction")) p.status = "duplicate";
       else if (c.flags.some((f) => ["Amount mismatch", "UTR mismatch", "Time mismatch", "Account mismatch"].includes(f))) p.status = "mismatch";
@@ -266,16 +266,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (x) {
         if (!(x.amount > 0)) return "Amount must be greater than 0.";
         if (!/^[A-Za-z0-9]{6,40}$/.test(x.utr.trim())) return "UTR must be 6-40 letters/numbers.";
-        if (!x.accountId) return "Choose the payment account.";
+        if (!x.accountId && !x.paidTo) return "Choose the payment account."; // no account = player to player
         Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs, paidTo: x.paidTo ?? p.paidTo ?? null });
       }
       const c = checkPayment(n, p);
       if (c.flags.includes("Details needed")) return "Enter the amount and UTR first.";
       if (c.flags.includes("Duplicate UTR") || c.flags.includes("Already used transaction")) return "This UTR is already used by another payment. Reject it, or check the UTR.";
+      // Paid to our bank: only when the bank records show this exact money. Player to player (no account): the team confirms.
+      const exact = c.txn && !c.flags.some((f) => ["Amount mismatch", "Account mismatch", "Time mismatch"].includes(f));
+      if (p.accountId && !exact) return "Not in the bank records yet. You can accept it once the day's statement shows this money.";
       const prev = p.status;
       p.status = "verified"; p.verifiedBy = n.currentAdminId; p.verifiedAt = nowIso();
-      // A bank record that already matches exactly is linked now; otherwise the day's statement upload confirms it later.
-      if (c.txn && !c.flags.some((f) => ["Amount mismatch", "Account mismatch", "Time mismatch"].includes(f))) c.txn.usedBy = p.id;
+      if (exact) c.txn!.usedBy = p.id;
       L(n, p.playerId, "deposit", p.amount, p.code, `Verified deposit · UTR ${p.utr}`);
       p.log.unshift({ action: "accepted", adminId: n.currentAdminId, reason: "", ts: nowIso() });
       A(n, "payment", id, "accepted", prev, `${inr(p.amount)} · UTR ${p.utr}`);

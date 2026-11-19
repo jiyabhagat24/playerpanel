@@ -23,7 +23,7 @@ export default function Payments() {
         </div>
         <Table head={["Payment", "Player", "Amount", "Account", "UTR", "Time", "Proof", "Status", "Verified by", ""]} empty="No payments match."
           rows={rows.map((p) => [
-            <span key="c" className="font-mono">{p.code}</span>, pl(p.playerId)?.name, (p.amount > 0 ? inr(p.amount) : "—"), db.accounts.find((a) => a.id === p.accountId)?.identifier ?? (p.paidTo ? <span key="pt" className="text-red-600 dark:text-red-400">{p.paidTo} (not ours)</span> : "—"),
+            <span key="c" className="font-mono">{p.code}</span>, pl(p.playerId)?.name, (p.amount > 0 ? inr(p.amount) : "—"), db.accounts.find((a) => a.id === p.accountId)?.identifier ?? (p.paidTo ? <span key="pt">{p.paidTo} <span className="text-mute">(player to player)</span></span> : "—"),
             <span key="u" className="font-mono">{p.utr ? mask(p.utr) : "—"}</span>, dt(p.paymentTs), p.proofUrl ? <Badge key="p" tone="gray">Attached</Badge> : <span key="p" className="text-mute">None</span>,
             <Status key="s" s={p.status} />, p.verifiedBy ? `${db.admins.find((a) => a.id === p.verifiedBy)?.name} · ${dt(p.verifiedAt)}` : "—",
             <span key="v" className="flex gap-1"><button className="btn" onClick={() => setOpen(p.id)}>View</button><DeleteRecord table="payments" id={p.id} what={`payment ${p.code}`} /></span>])} />
