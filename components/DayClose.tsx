@@ -116,7 +116,7 @@ export function DayClose() {
         <Card title="Collection that day" sub={`${collected.length + routed.length} entries · ${inr(collection)}`} pad={false}>
           <Table head={["When", "Player", "Type", "Amount"]} empty="No collection on this day."
             rows={[
-              ...collected.map((p) => ({ at: p.verifiedAt!, who: who(p.playerId), type: "Payment " + p.code, amt: p.amount })),
+              ...collected.map((p) => ({ at: p.verifiedAt!, who: who(p.playerId), type: "Payment " + p.code + (p.accountId ? "" : " (player to player)"), amt: p.amount })),
               ...routed.map((p) => ({ at: p.created_at, who: who(p.from_player_id), type: "Buy-in via cashout", amt: p.amount })),
             ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map((r, i) => [dt(r.at), <span key={i} className="font-medium">{r.who}</span>, r.type, inr(r.amt)])} />
         </Card>

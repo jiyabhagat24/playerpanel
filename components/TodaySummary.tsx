@@ -43,7 +43,9 @@ export function TodaySummary() {
 
   if (!live || !allowed("admin")) return null;
   const start = dayStart();
-  const direct = sumMoney(db.payments.filter((p) => p.status === "verified" && p.verifiedAt && p.verifiedAt >= start).map((p) => p.amount));
+  const today = db.payments.filter((p) => p.status === "verified" && p.verifiedAt && p.verifiedAt >= start);
+  const direct = sumMoney(today.map((p) => p.amount)); // every accepted buy-in
+  const ourUpi = sumMoney(today.filter((p) => p.accountId).map((p) => p.amount)); // player-to-player has no account of ours
   const x = d ?? { payouts: 0, routed: 0, self: 0, pending: 0, bonuses: 0 };
   return (
     <div className="mb-5">
@@ -51,7 +53,7 @@ export function TodaySummary() {
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-6">
           <Stat label="Total buy-in" value={inr(sumMoney([direct, x.routed]))} hint="All money players added today" />
           <Stat label="Total cashout" value={inr(sumMoney([x.payouts, x.routed, x.self]))} hint="All money paid out today (incl. self cashouts)" />
-          <Stat label="Net through our UPI" value={inr(money(direct - x.payouts))} hint="Money in minus money out (our UPI)" />
+          <Stat label="Net through our UPI" value={inr(money(ourUpi - x.payouts))} hint="Money in minus money out (our UPI)" />
           <Stat label="Cashout still pending" value={inr(x.pending)} tone="text-brand" hint="Cashouts we still have to pay" />
           <Stat label="Rakeback & freebies given" value={inr(x.bonuses)} hint="Bonuses given today" />
           <Stat label="Owed back by players" value={owedApi.loaded ? inr(owedApi.outstanding()) : "…"} tone={owedApi.outstanding() > 0 ? "text-red-600 dark:text-red-400" : ""} hint="Money players owe us now" />
