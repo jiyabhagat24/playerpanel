@@ -31,7 +31,7 @@ interface Ctx {
   addPayment: (x: { playerId: string; accountId: string; amount: number; utr: string; paymentTs: string; proofUrl: string | null }) => Res;
   fillPaymentDetails: (id: string, x: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
   /** Accept a payment (optionally saving the screenshot details first) in one save, so the two can't race. */
-  acceptPayment: (id: string, x?: { accountId: string; amount: number; utr: string; paymentTs: string }) => Res;
+  acceptPayment: (id: string, x?: { accountId: string; amount: number; utr: string; paymentTs: string; paidTo?: string }) => Res;
   decidePayment: (id: string, action: "verify" | "reject" | "review" | "flag_proof", reason: string) => Res;
   addMerchantTxn: (x: { accountId: string; utr: string; amount: number; ts: string }) => Res;
   /** Statement upload: add the bank rows, then verify every waiting payment that now matches exactly. */
@@ -267,7 +267,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!(x.amount > 0)) return "Amount must be greater than 0.";
         if (!/^[A-Za-z0-9]{6,40}$/.test(x.utr.trim())) return "UTR must be 6-40 letters/numbers.";
         if (!x.accountId) return "Choose the payment account.";
-        Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs });
+        Object.assign(p, { amount: x.amount, utr: x.utr.trim(), accountId: x.accountId, paymentTs: x.paymentTs, paidTo: x.paidTo ?? p.paidTo ?? null });
       }
       const c = checkPayment(n, p);
       if (c.flags.includes("Details needed")) return "Enter the amount and UTR first.";

@@ -18,6 +18,7 @@ export function Freebies() {
   const { db, live, allowed, role, notify } = useStore();
   const [rows, setRows] = useState<Bonus[]>([]);
   const [day, setDay] = useState(bizDay()); const [player, setPlayer] = useState("all");
+  const minDay = new Date(new Date(bizDay() + "T12:00:00Z").getTime() - 13 * 864e5).toISOString().slice(0, 10);
   const [issuing, setIssuing] = useState<Kind | null>(null); const [voiding, setVoiding] = useState<Bonus | null>(null); const [reason, setReason] = useState("");
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -59,7 +60,8 @@ export function Freebies() {
     <>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         {issue("rakeback", Percent, true)}{issue("freebie", Gift)}{issue("other", Sparkles)}
-        <input type="date" className="input !w-auto ml-auto" value={day} max={bizDay()} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label="Business day" />
+        {/* Last 2 weeks only (today + 13 days back). */}
+        <input type="date" className="input !w-auto ml-auto" value={day} min={minDay} max={bizDay()} onChange={(e) => { const v = e.target.value; if (v && v >= minDay && v <= bizDay()) setDay(v); }} aria-label="Business day" />
       </div>
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mb-4">
         <Stat label="Rakeback" value={inr(sum("rakeback"))} hint={isToday ? "Given today" : "Given this day"} />

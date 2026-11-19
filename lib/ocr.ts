@@ -35,7 +35,7 @@ export async function toUploadJpeg(file: Blob): Promise<Blob> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export interface Guess { amount?: number; utr?: string; time?: string; upi?: string }
+export interface Guess { amount?: number; utr?: string; time?: string; upi?: string; upis?: string[]; payee?: string }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -48,12 +48,25 @@ export function parseReceipt(lines: string[]): Guess {
   const amt = t.match(/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/i);
   if (amt) g.amount = Number(amt[1].replace(/,/g, ""));
 
-  const labelled = t.match(/(?:UTR|UPI\s*(?:Ref(?:erence)?)?\s*(?:No\.?|ID|Number)?|Ref(?:erence)?\s*(?:No\.?|ID|Number)?|Transaction\s*ID)\s*[:#-]?\s*([A-Z0-9]{9,22})/i);
+  // Prefer the 12-digit UPI reference (GPay "UPI transaction ID", Paytm "UPI Ref No", PhonePe "UTR") over app IDs.
+  // A value must contain a digit, so a label word like "TRANSACTION" is never taken as the UTR.
+  const LABEL = /(?:UTR|UPI\s*(?:transaction|txn|ref(?:erence)?)?\s*(?:No\.?|ID|Number)?|Ref(?:erence)?\s*(?:No\.?|ID|Number)?|Transaction\s*ID)\s*[:#-]?\s*/.source;
+  const labelled12 = t.match(new RegExp(LABEL + /(\d{12})\b/.source, "i"));
   const twelve = t.match(/\b\d{12}\b/);
-  g.utr = (labelled?.[1] ?? twelve?.[0])?.toUpperCase();
+  const labelled = t.match(new RegExp(LABEL + /((?=[A-Z0-9]*\d)[A-Z0-9]{9,22})\b/.source, "i"));
+  g.utr = (labelled12?.[1] ?? twelve?.[0] ?? labelled?.[1])?.toUpperCase();
 
-  const upi = t.match(/[\w.-]{2,}@[a-z][a-z0-9]{1,30}/i);
-  if (upi) g.upi = upi[0].toLowerCase();
+  // UPI IDs, often masked in screenshots ("••••6357@pthdfc"): keep them all; the first is usually the receiver.
+  g.upis = [...t.matchAll(/[\w.-]{2,}@[a-z][a-z0-9]{1,30}/gi)].map((m) => m[0].toLowerCase());
+  g.upi = g.upis[0];
+
+  // Who it was paid to: "To SAMA REDDY", "To: SAMA REDDY", or "Paid to" with the name on the next line.
+  for (let i = 0; i < lines.length && !g.payee; i++) {
+    const m = lines[i].trim().match(/^(?:paid\s+)?to\b[:\s]*(.*)$/i);
+    if (!m) continue;
+    const name = (m[1] || lines[i + 1] || "").replace(/\S*@\S+/g, "").replace(/\bon\s+\w+.*$/i, "").trim();
+    if (/[a-z]{2}/i.test(name) && !/@/.test(name)) g.payee = name.slice(0, 80);
+  }
 
   // "12 Nov 2026, 3:45 PM" or "12/11/2026 15:45"
   const a = t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(\d{4})[\s,at-]*(\d{1,2}):(\d{2})\s*([ap]m)?/i);

@@ -25,7 +25,7 @@ export default function Verification() {
   return (
     <>
       <PageHeader title="Verification" desc="Check each screenshot and tap Accept or Reject. Upload the day's statement to confirm accepted payments."
-        actions={allowed("merchant_records") && <><StatementImport /><button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add merchant record</button></>} />
+        actions={allowed("merchant_records") && <><StatementImport /><button className="btn btn-primary" onClick={() => { setErr(""); setAdding(true); }}><Plus size={14} />Add bank record</button></>} />
       {missing.length > 0 && (
         <div className="card p-4 mb-6 border-red-500/40 bg-red-500/5">
           <div className="flex items-center gap-2 font-semibold text-red-700 dark:text-red-300 mb-2"><AlertTriangle size={16} aria-hidden />Not in bank statement ({missing.length})</div>
@@ -64,16 +64,16 @@ export default function Verification() {
           );
         })}
       </div>
-      <Card title="Authorized merchant records" sub="Copy credits from your actual bank / merchant statement. These are the source of truth." pad={false}>
+      <Card title="Bank records (money actually received)" sub="Every payment that really reached our UPI accounts, from the uploaded statement. If a payment is not here, the money did not arrive." pad={false}>
         <Table head={["UTR", "Amount", "Account", "Time", "Used by", ""]} rows={db.merchant.map((t) => [
           <span key="u" className="font-mono">{t.utr}</span>, inr(t.amount), db.accounts.find((a) => a.id === t.accountId)?.identifier, dt(t.ts),
-          t.usedBy ? db.payments.find((p) => p.id === t.usedBy)?.code : <span key="n" className="text-mute">Unused</span>, <DeleteRecord key="x" table="merchant_transactions" id={t.id} what="merchant record" />])} />
+          t.usedBy ? db.payments.find((p) => p.id === t.usedBy)?.code : <span key="n" className="text-mute">Unused</span>, <DeleteRecord key="x" table="merchant_transactions" id={t.id} what="bank record" />])} />
       </Card>
       {open && <PaymentDrawer id={open} onClose={() => setOpen(null)} />}
       {adding && (
-        <Overlay title="Add merchant record" onClose={() => setAdding(false)}>
+        <Overlay title="Add bank record" onClose={() => setAdding(false)}>
           <form className="grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
-            run(addMerchantTxn({ accountId: String(f.get("a")), utr: String(f.get("u")), amount: Number(f.get("m")), ts: new Date(String(f.get("t"))).toISOString() }), "Merchant record saved", () => setAdding(false)); }}>
+            run(addMerchantTxn({ accountId: String(f.get("a")), utr: String(f.get("u")), amount: Number(f.get("m")), ts: new Date(String(f.get("t"))).toISOString() }), "Bank record saved", () => setAdding(false)); }}>
             <Field label="UTR" span><input name="u" className="input font-mono" required minLength={6} /></Field>
             <Field label="Amount (₹)"><input name="m" type="number" min="1" step="0.01" className="input" required /></Field>
             <Field label="Account"><select name="a" className="input">{abc(db.accounts).map((a) => <option key={a.id} value={a.id}>{a.identifier}</option>)}</select></Field>

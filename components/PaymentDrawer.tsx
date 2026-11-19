@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { readScreenshot } from "@/lib/autoRead";
 import type { Payment } from "@/lib/types";
 
-type Details = { accountId: string; amount: number; utr: string; paymentTs: string };
+type Details = { accountId: string; amount: number; utr: string; paymentTs: string; paidTo?: string };
 
 /**
  * One payment: the player's screenshot, its details, and two buttons. Accept counts it right away; the day's bank
@@ -63,7 +63,7 @@ export function PaymentDrawer({ id, onClose }: { id: string; onClose: () => void
         <dl className="card p-4 mb-4 grid grid-cols-2 gap-3 text-[14px]">
           <div><dt className="text-xs text-mute">Amount</dt><dd className="font-display font-semibold text-[20px] tabular-nums">{p.amount > 0 ? inr(p.amount) : "—"}</dd></div>
           <div><dt className="text-xs text-mute">UTR</dt><dd className="font-mono break-all">{p.utr || "—"}</dd></div>
-          <div><dt className="text-xs text-mute">Paid to</dt><dd>{acct ? `${acct.name}` : "—"}</dd></div>
+          <div><dt className="text-xs text-mute">Paid to</dt><dd>{p.paidTo || acct?.name || "—"}{p.paidTo && <span className={`block text-xs ${acct ? "text-mute" : "text-red-600 dark:text-red-400"}`}>{acct ? `Our account: ${acct.name}` : "Not our account"}</span>}</dd></div>
           <div><dt className="text-xs text-mute">Time</dt><dd>{dt(p.paymentTs)}</dd></div>
         </dl>
       )}
@@ -75,7 +75,7 @@ export function PaymentDrawer({ id, onClose }: { id: string; onClose: () => void
 
       {open && canAct && !needsDetails && !rejecting && (
         <div className="grid grid-cols-2 gap-2 mb-2">
-          <button className="btn !h-12 !text-[15px] !bg-emerald-600 !border-emerald-600 !text-white" disabled={dupe} title={dupe ? "This UTR is already used" : ""} onClick={() => accept()}><Check size={17} aria-hidden />Accept</button>
+          <button className="btn !h-12 !text-[15px] !bg-emerald-600 !border-emerald-600 !text-white" disabled={dupe || !acct} title={dupe ? "This UTR is already used" : !acct ? "Not paid to our account" : ""} onClick={() => accept()}><Check size={17} aria-hidden />Accept</button>
           <button className="btn btn-danger !h-12 !text-[15px]" onClick={() => { setErr(""); setRejecting(true); }}><X size={17} aria-hidden />Reject</button>
         </div>
       )}
@@ -102,7 +102,8 @@ export function PaymentDrawer({ id, onClose }: { id: string; onClose: () => void
 function DetailsForm({ p, canAct, onAccept, onReject }: { p: Payment; canAct: boolean; onAccept: (x: Details) => void; onReject: () => void }) {
   const { db } = useStore();
   const accounts = db.accounts.filter((a) => a.status === "active");
-  const [f, setF] = useState({ m: "", u: "", a: accounts[0]?.id ?? "", t: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) });
+  const [paidTo, setPaidTo] = useState(""); const [ours, setOurs] = useState(true);
+  const [f, setF] = useState({ m: "", u: "", a: "", t: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) });
   const [busy, setBusy] = useState(false); const [note, setNote] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
 
@@ -113,7 +114,9 @@ function DetailsForm({ p, canAct, onAccept, onReject }: { p: Payment; canAct: bo
     try {
       const g = await readScreenshot(p, accounts, again);
       setF((x) => ({ m: g.amount ? String(g.amount) : x.m, u: g.utr ?? x.u, a: g.accountId ?? x.a, t: g.time ?? x.t }));
-      setNote(g.found.length ? "Filled from the screenshot. Check it against the image." : "Couldn't read the details. Enter them from the screenshot.");
+      setPaidTo(g.paidTo ?? ""); setOurs(!!g.ours || !g.paidTo);
+      setNote((g.found.length ? "Filled from the screenshot. Check it against the image." : "Couldn't read the details. Enter them from the screenshot.")
+        + (g.paidTo && !g.ours ? ` This isn't one of our accounts. If a player paid another player, reject this and record it on that player's cashout as "Paid on player's UPI".` : ""));
     } catch (e) { setNote((e as Error).message); }
     setBusy(false);
   };
@@ -122,13 +125,14 @@ function DetailsForm({ p, canAct, onAccept, onReject }: { p: Payment; canAct: bo
 
   if (!canAct) return <p className="text-mute mb-4">Your role cannot accept or reject payments.</p>;
   return (
-    <form className="card p-4 mb-4 grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); onAccept({ accountId: f.a, amount: Number(f.m), utr: f.u, paymentTs: new Date(f.t).toISOString() }); }}>
+    <form className="card p-4 mb-4 grid grid-cols-2 gap-3" onSubmit={(e) => { e.preventDefault(); onAccept({ accountId: f.a, amount: Number(f.m), utr: f.u, paymentTs: new Date(f.t).toISOString(), paidTo: paidTo || undefined }); }}>
       <label><span className="label">Amount (₹)</span><input type="number" inputMode="decimal" min="1" step="0.01" className="input" value={f.m} onChange={set("m")} required /></label>
       <label><span className="label">UTR</span><input className="input font-mono" value={f.u} onChange={set("u")} required minLength={6} maxLength={40} /></label>
-      <label><span className="label">Paid to</span><select className="input" value={f.a} onChange={set("a")} required>{abc(accounts).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+      <div className="col-span-2"><span className="label">Paid to (from screenshot)</span><div className={`input flex items-center ${ours ? "" : "!text-red-600 dark:!text-red-400"}`}>{paidTo || <span className="text-mute">Not read</span>}{!ours && " · not our account"}</div></div>
+      <label><span className="label">Our account</span><select className="input" value={f.a} onChange={set("a")} required><option value="">Choose account…</option>{abc(accounts).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
       <label><span className="label">Time (IST)</span><input type="datetime-local" className="input" value={f.t} onChange={set("t")} required /></label>
       <p className="col-span-2 text-xs text-mute" role="status">{note || " "}{supabase && <button type="button" className="ml-2 underline" disabled={busy} onClick={() => read(true)}>{busy ? "Reading…" : "Read again"}</button>}</p>
-      <button className="btn !h-12 !text-[15px] !bg-emerald-600 !border-emerald-600 !text-white"><Check size={17} aria-hidden />Accept</button>
+      <button className="btn !h-12 !text-[15px] !bg-emerald-600 !border-emerald-600 !text-white" disabled={!ours} title={ours ? "" : "Not paid to our account"}><Check size={17} aria-hidden />Accept</button>
       <button type="button" className="btn btn-danger !h-12 !text-[15px]" onClick={onReject}><X size={17} aria-hidden />Reject</button>
     </form>
   );

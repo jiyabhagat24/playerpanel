@@ -18,7 +18,7 @@ export interface MerchantTxn { id: string; accountId: string; utr: string; amoun
 export interface PaymentLog { action: string; adminId: string; reason: string; ts: string }
 export interface Payment {
   id: string; code: string; playerId: string; accountId: string; amount: number; utr: string;
-  paymentTs: string; proofUrl: string | null; proofSuspect: boolean; source?: "staff" | "chat"; status: PaymentStatus;
+  paymentTs: string; proofUrl: string | null; proofSuspect: boolean; paidTo?: string | null; source?: "staff" | "chat"; status: PaymentStatus;
   verifiedBy: string | null; verifiedAt: string | null; rejectionReason: string; createdAt: string; log: PaymentLog[];
 }
 export interface RakeRecord { id: string; playerId: string; weekStart: string; weekEnd: string; rake: number }
