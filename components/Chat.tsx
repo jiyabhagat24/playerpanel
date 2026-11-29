@@ -33,8 +33,9 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data, error } = await supabase.from("player_messages").select("*").eq("player_id", playerId).order("created_at", { ascending: true }).limit(500);
-    if (error) setErr(error.message); else setMsgs(((data ?? []) as Msg[]).filter((m) => !m.unsent_at)); // unsent = gone for everyone
+    // The newest 500, shown oldest first. (Ascending + limit would cut off the newest messages in long chats.)
+    const { data, error } = await supabase.from("player_messages").select("*").eq("player_id", playerId).order("created_at", { ascending: false }).limit(500);
+    if (error) setErr(error.message); else setMsgs(((data ?? []) as Msg[]).filter((m) => !m.unsent_at).reverse()); // unsent = gone for everyone
   }, [playerId]);
   // Live via Supabase Realtime; the slow timer is only a safety net.
   useEffect(() => {
