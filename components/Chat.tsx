@@ -63,8 +63,10 @@ export function Chat({ playerId, as }: { playerId: string; as: "staff" | "player
     // Every picture is shrunk to a JPEG under 2 MB on the phone first (iPhone screenshots are often bigger; photos may be HEIC).
     let jpg: Blob;
     try { jpg = await toUploadJpeg(file); } catch (e) { setBusy(false); done(); setErr((e as Error).message); return; }
-    const path = `${playerId}/${crypto.randomUUID()}.jpg`;
-    const up = await supabase!.storage.from(BUCKET).upload(path, jpg, { contentType: "image/jpeg" });
+    // Usually a JPEG; the original PNG/WebP when the phone can't convert it (see toUploadJpeg).
+    const ext = jpg.type === "image/png" ? "png" : jpg.type === "image/webp" ? "webp" : "jpg";
+    const path = `${playerId}/${crypto.randomUUID()}.${ext}`;
+    const up = await supabase!.storage.from(BUCKET).upload(path, jpg, { contentType: jpg.type || "image/jpeg" });
     setBusy(false);
     if (up.error) { done(); setErr("Upload failed: " + up.error.message); return; }
     await send({ kind: "image", image_path: path });

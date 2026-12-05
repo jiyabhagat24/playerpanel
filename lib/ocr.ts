@@ -23,14 +23,23 @@ export async function toUploadJpeg(file: Blob): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("This file isn't a picture we can open. Send a screenshot.")); i.src = url; });
+    await img.decode?.().catch(() => {}); // some phones fire onload before the picture can be drawn
+    // Phones whose browser blocks reading back a canvas (privacy / anti-fingerprinting) give a blank page.
+    // A real screenshot never compresses this small, so send the original file instead of a blank one.
+    const original = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 2_000_000 ? file : null;
     for (const [w, q] of [[1440, 0.85], [1280, 0.8], [1080, 0.75], [900, 0.7]] as const) {
       const scale = Math.min(1, w / img.naturalWidth);
       const c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
       const ctx = c.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
       const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", q));
+      if (blob && blob.size < (c.width * c.height) / 150) { // ~blank (e.g. 7.5 KB for a 1080×2316 screenshot)
+        if (original) return original;
+        throw new Error("Your phone's browser blocked this picture. Open 7deuce in Chrome, or send a smaller screenshot.");
+      }
       if (blob && blob.size < 1_900_000) return blob;
     }
+    if (original) return original;
     throw new Error("This picture is too large. Take a screenshot and send that instead.");
   } finally { URL.revokeObjectURL(url); }
 }
