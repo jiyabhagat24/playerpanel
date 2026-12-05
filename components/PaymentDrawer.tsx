@@ -127,7 +127,7 @@ function DetailsForm({ p, canAct, onAccept, onReject }: { p: Payment; canAct: bo
   useEffect(() => { if (canAct && !auto.current) { auto.current = true; read(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!canAct) return <p className="text-mute mb-4">Your role cannot accept or reject payments.</p>;
-  const details = (): Details => ({ accountId: f.a, amount: Number(f.m), utr: f.u, paymentTs: f.t ? new Date(f.t).toISOString() : "", paidTo: paidTo || undefined });
+  const details = (): Details => ({ accountId: f.a, amount: Number(f.m), utr: f.u, paymentTs: f.t && !isNaN(+new Date(f.t)) ? new Date(f.t).toISOString() : "", paidTo: paidTo || undefined });
   const chk = f.a && f.u && Number(f.m) > 0 && f.t ? checkPayment(db, { ...p, ...details() }) : null;
   const inBank = !!chk?.txn && !chk.flags.some((x) => ["Amount mismatch", "Account mismatch", "Time mismatch"].includes(x));
   const wait = !!f.a && !inBank; // our bank, money not in the records yet

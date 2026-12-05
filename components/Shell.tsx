@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { SHOW_VERIFICATION } from "@/lib/features";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LayoutDashboard, Users, CreditCard, ShieldCheck, BarChart3, Percent, HandCoins, CalendarCheck, BookOpen, LifeBuoy, MessageSquare, Banknote, Settings, Moon, Sun, Menu, Search, ClipboardCheck } from "lucide-react";
@@ -16,7 +17,7 @@ import { supabase } from "@/lib/supabase";
 import Login from "./Login";
 import PlayerHome from "./PlayerHome";
 
-const NAV = [
+const ALL_NAV = [
   { href: "/", name: "Dashboard", icon: LayoutDashboard },
   { href: "/players", name: "Players", icon: Users, group: "Desk", badge: "requests" },
   { href: "/chat", name: "Chat", icon: MessageSquare, badge: "chat" },
@@ -32,13 +33,15 @@ const NAV = [
   { href: "/support", name: "Support", icon: LifeBuoy },
   { href: "/settings", name: "Settings", icon: Settings, group: "Admin" },
 ];
+// Hidden pages (lib/features.ts) are left out of the menu, the search box and the phone tab bar.
+const NAV = ALL_NAV.filter((n) => SHOW_VERIFICATION || n.href !== "/verification");
 
 /** Phone tab bar: the four most-used pages plus "More" (opens the full menu). */
 const TABS: { label: string; href?: string; icon: typeof Users; badge?: string }[] = [
   { label: "Home", href: "/", icon: LayoutDashboard },
   { label: "Players", href: "/players", icon: Users, badge: "requests" },
   { label: "Chat", href: "/chat", icon: MessageSquare, badge: "chat" },
-  { label: "Verify", href: "/verification", icon: ShieldCheck, badge: "queue" },
+  SHOW_VERIFICATION ? { label: "Verify", href: "/verification", icon: ShieldCheck, badge: "queue" } : { label: "Payments", href: "/payments", icon: CreditCard },
   { label: "More", icon: Menu },
 ];
 
@@ -85,7 +88,7 @@ export default function Shell({ children }: { children: ReactNode }) {
     if (!live || auth !== "ready" || !allowed("verify_payment")) return;
     const todo = db.payments.filter((p) => p.proofUrl && p.status === "pending" && !(p.amount > 0) && !p.utr.trim())
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    if (todo.length) preRead(todo, db.accounts.filter((a) => a.status === "active"));
+    if (todo.length && SHOW_VERIFICATION) preRead(todo, db.accounts.filter((a) => a.status === "active"));
   }, [db.payments, db.accounts, live, auth, allowed]);
 
   // Until we know who is signed in, show nothing of the panel (no sidebar, no pages).

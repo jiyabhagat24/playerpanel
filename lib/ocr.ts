@@ -76,7 +76,10 @@ export function parseReceipt(lines: string[]): Guess {
   if (m && m.mo > 0 && m.mo <= 12) {
     let h = m.h; const ap = m.ap?.toLowerCase();
     if (ap === "pm" && h < 12) h += 12; if (ap === "am" && h === 12) h = 0;
-    g.time = `${m.y}-${p2(m.mo)}-${p2(m.d)}T${p2(h)}:${p2(m.mi)}`;
+    const iso = `${m.y}-${p2(m.mo)}-${p2(m.d)}T${p2(h)}:${p2(m.mi)}`;
+    // Only a real date and time (a misread "31 Nov" or "25:70" would crash the payment window).
+    const d = new Date(iso + ":00Z");
+    if (h <= 23 && m.mi <= 59 && !isNaN(+d) && d.getUTCDate() === m.d) g.time = iso;
   }
   return g;
 }

@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { SHOW_VERIFICATION } from "@/lib/features";
 import { AlertTriangle, CheckCircle2, Plus } from "lucide-react";
 import { Badge, Card, Empty, ErrorText, Field, Overlay, PageHeader, Status, Table, useAct } from "@/components/ui";
 import { PaymentDrawer } from "@/components/PaymentDrawer";
@@ -9,7 +11,14 @@ import { DeleteRecord } from "@/components/DeleteRecord";
 import { checkPayment } from "@/lib/logic";
 import { ago, dt, inr, mask, abc } from "@/lib/format";
 
-export default function Verification() {
+/** While Verification is switched off (lib/features.ts), this address sends people to Payments. */
+export default function VerificationPage() {
+  const router = useRouter();
+  useEffect(() => { if (!SHOW_VERIFICATION) router.replace("/payments"); }, [router]);
+  return SHOW_VERIFICATION ? <Verification /> : null;
+}
+
+function Verification() {
   const { db, allowed, addMerchantTxn } = useStore();
   const { err, run, setErr } = useAct();
   const [open, setOpen] = useState<string | null>(null); const [adding, setAdding] = useState(false);
