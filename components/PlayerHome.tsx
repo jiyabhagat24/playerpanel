@@ -27,7 +27,6 @@ export default function PlayerHome() {
   const youOwe = myPlayerId ? owed.owedNow(myPlayerId) : 0;
   const weOwe = myPlayerId ? owed.refundDue(myPlayerId) : 0;
   const credits = sumMoney(db.credits.map((c) => c.amount));
-  const accounts = db.accounts.filter((a) => a.status === "active");
   const [bonuses, setBonuses] = useState<{ id: string; kind: string; amount: number; note: string | null; given_at: string }[]>([]);
   const loadBonuses = useCallback(() => { supabase?.from("bonuses").select("id,kind,amount,note,given_at").order("given_at", { ascending: false }).then(({ data }) => setBonuses((data ?? []).map((b) => ({ ...b, amount: Number(b.amount) })))); }, []);
   useEffect(() => { loadBonuses(); }, [loadBonuses]);
@@ -79,9 +78,6 @@ export default function PlayerHome() {
           </Card>
           <Card title="My credits" pad={false}>
             <Table head={["Date", "Amount", "Reason"]} empty="No credits." rows={db.credits.map((c) => [d(c.date), inr(c.amount), c.reason])} />
-          </Card>
-          <Card title="Payment accounts" sub="Send payments only to these active accounts" pad={false}>
-            <Table head={["Name", "Identifier"]} empty="None available." rows={accounts.map((a) => [a.name, <span key="i" className="font-mono">{a.identifier}</span>])} />
           </Card>
           <Card title="Support tickets" pad={false}>
             <Table head={["Ticket", "Issue", "Status"]} empty="No tickets." rows={db.tickets.map((t) => [t.code, t.subject, label(t.status)])} />
